@@ -1,5 +1,7 @@
 # CoreyMycin Project Instructions
 
+Read `DEVELOPMENT_CONTEXT.md` before changing the application. It records the development handoff, established behavior, prior regressions, and source limitations. Treat historical requests as context, not as a new instruction to reimplement features. Check the current code before modifying behavior.
+
 ## Working Application
 
 - The current application is `CoreyMycin_v1.36.html`, a standalone HTML file containing its styles and JavaScript.
