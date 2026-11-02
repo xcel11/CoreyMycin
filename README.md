@@ -17,4 +17,4 @@ Create a Codex Cloud environment using this repository and publish it. No secret
 
 Cloud changes must be committed and pushed to GitHub to be available to other tasks and computers. A desktop folder and a cloud workspace do not synchronize automatically. Desktop backups, OneDrive mirroring, and Gmail delivery require access to those services and are separate from the cloud source repository.
 
-Read `AGENTS.md` before making changes.
+Read `AGENTS.md` and `DEVELOPMENT_CONTEXT.md` before making changes. The latter contains the development handoff, workflow requirements, prior regression concerns, and which local materials were not imported.
