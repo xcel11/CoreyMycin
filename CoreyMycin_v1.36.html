@@ -1850,28 +1850,31 @@
 
           <div class="sub" id="fu-pre-crrt-regimen" hidden>
             <div class="sub-title">Regimen before CRRT</div>
-            <div class="fg">
-              <label for="fu-pre-crrt-dose">Dose (mg)</label>
-              <select id="fu-pre-crrt-dose" onchange="updateFuNote()">
-                <option value="">Select dose</option>
-                <option value="500">500</option>
-                <option value="750">750</option>
-                <option value="1000">1000</option>
-                <option value="1250">1250</option>
-                <option value="1500">1500</option>
-                <option value="1750">1750</option>
-                <option value="2000">2000</option>
-              </select>
+            <div class="fg" style="flex-basis:100%">
+              <label id="fu-pre-crrt-dose-label">Dose (mg)</label>
+              <input type="hidden" id="fu-pre-crrt-dose">
+              <div class="toggle-btn-group" id="fu-pre-crrt-dose-btn-group" role="group" aria-labelledby="fu-pre-crrt-dose-label">
+                <div class="dose-col"><button type="button" class="sel-btn active" data-value="" aria-pressed="true" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">None</button><span class="mgkg-lbl"></span></div>
+                <div class="dose-col"><button type="button" class="sel-btn" data-value="500" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">500</button><span class="mgkg-lbl" id="pre-crrt-lbl-500"></span></div>
+                <div class="dose-col"><button type="button" class="sel-btn" data-value="750" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">750</button><span class="mgkg-lbl" id="pre-crrt-lbl-750"></span></div>
+                <div class="dose-col"><button type="button" class="sel-btn" data-value="1000" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1000</button><span class="mgkg-lbl" id="pre-crrt-lbl-1000"></span></div>
+                <div class="dose-col"><button type="button" class="sel-btn" data-value="1250" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1250</button><span class="mgkg-lbl" id="pre-crrt-lbl-1250"></span></div>
+                <div class="dose-col"><button type="button" class="sel-btn" data-value="1500" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1500</button><span class="mgkg-lbl" id="pre-crrt-lbl-1500"></span></div>
+                <div class="dose-col"><button type="button" class="sel-btn" data-value="1750" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1750</button><span class="mgkg-lbl" id="pre-crrt-lbl-1750"></span></div>
+                <div class="dose-col"><button type="button" class="sel-btn" data-value="2000" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">2000</button><span class="mgkg-lbl" id="pre-crrt-lbl-2000"></span></div>
+              </div>
             </div>
+
             <div class="fg">
-              <label for="fu-pre-crrt-interval">Interval</label>
-              <select id="fu-pre-crrt-interval" onchange="updateFuNote()">
-                <option value="">Select interval</option>
-                <option value="8">q8h</option>
-                <option value="12">q12h</option>
-                <option value="18">q18h</option>
-                <option value="24">q24h</option>
-              </select>
+              <label id="fu-pre-crrt-interval-label">Interval</label>
+              <input type="hidden" id="fu-pre-crrt-interval">
+              <div class="toggle-btn-group" id="fu-pre-crrt-interval-btn-group" role="group" aria-labelledby="fu-pre-crrt-interval-label">
+                <button type="button" class="sel-btn active" data-value="" aria-pressed="true" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">None</button>
+                <button type="button" class="sel-btn" data-value="8" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">8h</button>
+                <button type="button" class="sel-btn" data-value="12" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">12h</button>
+                <button type="button" class="sel-btn" data-value="18" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">18h</button>
+                <button type="button" class="sel-btn" data-value="24" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">24h</button>
+              </div>
             </div>
           </div>
         </div>
@@ -4764,8 +4767,8 @@ function resetInitialDosing() {
 // TROUGH F/U - CLEAR & TEST
 // =====================================================
 function resetFuDosing() {
-  set('fu-pre-crrt-dose', '');
-  set('fu-pre-crrt-interval', '');
+  selectFuPreCrrtRegimen('fu-pre-crrt-dose');
+  selectFuPreCrrtRegimen('fu-pre-crrt-interval');
   // Clear Fu patient fields
   ['fu-age','fu-scr','fu-height','fu-weight'].forEach(id => set(id, ''));
   document.getElementById('fu-gender-val').value = '';
@@ -6202,6 +6205,7 @@ function updateMgKgHints() {
   [
     { prefix: 'md-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
     { prefix: 'sst-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
+    { prefix: 'pre-crrt-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
     { prefix: 'fu-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
   ].forEach(({ prefix, doses }) => {
     doses.forEach(d => {
@@ -10563,6 +10567,16 @@ function onFuFirstDoseChange() {
 
 // ---- SST dose/interval button setters ----
 let _sstPulseMode = false;
+
+function selectFuPreCrrtRegimen(fieldId, button) {
+  const selectedValue = button && !button.classList.contains('active') ? button.dataset.value : '';
+  set(fieldId, selectedValue);
+  document.querySelectorAll(`#${fieldId}-btn-group .sel-btn`).forEach(option => {
+    const selected = option.dataset.value === selectedValue;
+    option.classList.toggle('active', selected);
+    option.setAttribute('aria-pressed', String(selected));
+  });
+}
 
 function setSSTDose(btn, val) {
   const wasActive = btn.classList.contains('active');
