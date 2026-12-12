@@ -9423,7 +9423,6 @@ const PATHOGEN_ALIASES = {
 
 let _cultPathogenSuggestions = [];
 let _cultPathogenActiveIdx = 0;
-let _cultPathogenSuggestionNavigated = false;
 
 function ensureCultBubbleInBody() {
   const bubble = document.getElementById('cult-result-bubble');
@@ -9487,7 +9486,6 @@ function resetCultPathogenEntry() {
   if (list) list.style.display = 'none';
   _cultPathogenSuggestions = [];
   _cultPathogenActiveIdx = 0;
-  _cultPathogenSuggestionNavigated = false;
   renderCultPathogenTokens();
 }
 
@@ -9569,44 +9567,44 @@ function acceptCultPathogen(value) {
   if (input) input.value = '';
   document.getElementById('cult-pathogen-suggest').style.display = 'none';
   _cultPathogenSuggestions = [];
-  _cultPathogenSuggestionNavigated = false;
   if (input) input.focus();
 }
 
 document.getElementById('cult-pathogen-entry').addEventListener('input', function() {
   _cultPathogenActiveIdx = 0;
-  _cultPathogenSuggestionNavigated = false;
   renderCultPathogenSuggestions();
 });
 document.getElementById('cult-pathogen-entry').addEventListener('keydown', function(e) {
-  if (e.key === 'ArrowDown' && _cultPathogenSuggestions.length) {
+  const list = document.getElementById('cult-pathogen-suggest');
+  const hasSuggestions = list.style.display === 'block' && _cultPathogenSuggestions.length > 0;
+  if (e.key === 'ArrowDown' && hasSuggestions) {
     e.preventDefault();
-    _cultPathogenSuggestionNavigated = true;
     _cultPathogenActiveIdx = (_cultPathogenActiveIdx + 1) % _cultPathogenSuggestions.length;
     renderCultPathogenSuggestions();
-  } else if (e.key === 'ArrowUp' && _cultPathogenSuggestions.length) {
+  } else if (e.key === 'ArrowUp' && hasSuggestions) {
     e.preventDefault();
-    _cultPathogenSuggestionNavigated = true;
     _cultPathogenActiveIdx = (_cultPathogenActiveIdx - 1 + _cultPathogenSuggestions.length) % _cultPathogenSuggestions.length;
     renderCultPathogenSuggestions();
-  } else if (e.key === 'Enter' && _cultPathogenSuggestions.length && _cultPathogenSuggestionNavigated) {
+  } else if (e.key === 'Enter' && hasSuggestions) {
     e.preventDefault();
     acceptCultPathogen();
   } else if ((e.key === 'Enter' || e.key === ',') && this.value.trim()) {
     e.preventDefault();
     acceptCultPathogen(this.value);
-  } else if (e.key === 'Tab' && _cultPathogenSuggestions.length && !this.value.trim()) {
+  } else if (e.key === 'Tab' && hasSuggestions && !this.value.trim()) {
     e.preventDefault();
     acceptCultPathogen();
   } else if (e.key === 'Backspace' && !this.value) {
     const tokens = getCultPathogenTokens();
     if (tokens.length) setCultPathogenTokens(tokens.slice(0, -1));
   } else if (e.key === 'Escape') {
-    document.getElementById('cult-pathogen-suggest').style.display = 'none';
+    list.style.display = 'none';
   }
 });
 document.getElementById('cult-pathogen-entry').addEventListener('blur', function() {
-  setTimeout(() => document.getElementById('cult-pathogen-suggest').style.display = 'none', 150);
+  setTimeout(() => {
+    if (document.activeElement !== this) document.getElementById('cult-pathogen-suggest').style.display = 'none';
+  }, 150);
 });
 document.getElementById('cult-pathogen-suggest').addEventListener('mousedown', function(e) {
   const opt = e.target.closest('[data-pathogen]');
