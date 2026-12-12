@@ -17,4 +17,6 @@ Create a Codex Cloud environment using this repository and publish it. No secret
 
 Cloud changes must be committed and pushed to GitHub to be available to other tasks and computers. When Corey says **update version**, follow the release procedure in `AGENTS.md`. Download the versioned HTML from GitHub Releases using an account with access to the private repository.
 
+To use the latest deployed version in a browser, open https://coreymycin.lasthost5.chatgpt.site. The website requires no sign-in and is updated as part of the version release routine.
+
 Read `AGENTS.md` and `DEVELOPMENT_CONTEXT.md` before making changes. The latter contains the development handoff, workflow requirements, prior regression concerns, and which local materials were not imported.
