@@ -1847,6 +1847,33 @@
 
             <div class="rg" id="sst-pk-results" style="margin-top:8px"></div>
           </div>
+
+          <div class="sub" id="fu-pre-crrt-regimen" hidden>
+            <div class="sub-title">Regimen before CRRT</div>
+            <div class="fg">
+              <label for="fu-pre-crrt-dose">Dose (mg)</label>
+              <select id="fu-pre-crrt-dose" onchange="updateFuNote()">
+                <option value="">Select dose</option>
+                <option value="500">500</option>
+                <option value="750">750</option>
+                <option value="1000">1000</option>
+                <option value="1250">1250</option>
+                <option value="1500">1500</option>
+                <option value="1750">1750</option>
+                <option value="2000">2000</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label for="fu-pre-crrt-interval">Interval</label>
+              <select id="fu-pre-crrt-interval" onchange="updateFuNote()">
+                <option value="">Select interval</option>
+                <option value="8">q8h</option>
+                <option value="12">q12h</option>
+                <option value="18">q18h</option>
+                <option value="24">q24h</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- RIGHT: Timing -->
@@ -4737,6 +4764,8 @@ function resetInitialDosing() {
 // TROUGH F/U - CLEAR & TEST
 // =====================================================
 function resetFuDosing() {
+  set('fu-pre-crrt-dose', '');
+  set('fu-pre-crrt-interval', '');
   // Clear Fu patient fields
   ['fu-age','fu-scr','fu-height','fu-weight'].forEach(id => set(id, ''));
   document.getElementById('fu-gender-val').value = '';
@@ -10717,6 +10746,7 @@ function updateFuGoalMode() {
     syncPulseReasonButton(document.getElementById('fu-pulse-btn'), _fuPulseReasonMode);
     syncPulseReasonButton(document.getElementById('sst-pulse-btn'), _sstPulseReasonMode);
   }
+  document.getElementById('fu-pre-crrt-regimen').hidden = !isCRRT;
   configureFuIntervalButtons('sst-interval-btn-group', 'sst-interval');
   configureFuIntervalButtons('fu-new-interval-btn-group', 'fu-new-interval');
   syncFuPulseAvailability();
@@ -11901,6 +11931,11 @@ function updateFuNote() {
     else assessmentContext += `Patient is currently receiving vancomycin ${currDoseStr} mg IV post-hemodialysis ${currIntervalRaw || '__________'}. `;
   } else if (isCRRT) {
     assessmentContext += `Patient is on CRRT${fuRrtComment ? ` (${fuRrtComment})` : ''} and is currently receiving vancomycin ${currDoseStr} mg IV q12h. `;
+    const priorDose = sv('fu-pre-crrt-dose');
+    const priorInterval = sv('fu-pre-crrt-interval');
+    if (priorDose && priorInterval) {
+      assessmentContext += `Before CRRT, the patient received vancomycin ${priorDose} mg IV q${priorInterval}h. `;
+    }
   } else if (_sstPulseMode) {
     assessmentContext += `Patient is currently receiving vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_sstPulseReasonMode)}. `;
   } else {
