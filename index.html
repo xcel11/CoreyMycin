@@ -976,6 +976,7 @@
         <span id="patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
+        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Paste Screenshot</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
       </div>
@@ -1747,6 +1748,7 @@
         <span id="fu-patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
+        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Paste Screenshot</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillFuTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
       </div>
@@ -12584,6 +12586,24 @@ updateFuNote();
 updatePatientHistoryControls();
 refreshAllDateButtonLabels();
 </script>
+
+<dialog id="patient-screenshot-dialog" class="changelog-panel" style="width:min(460px,94vw);padding:0;margin:auto" aria-labelledby="patient-screenshot-title">
+  <div class="changelog-head">
+    <h3 id="patient-screenshot-title">Import Patient Data</h3>
+    <button type="button" class="changelog-close" id="patient-screenshot-close" aria-label="Close screenshot import">&times;</button>
+  </div>
+  <div class="changelog-body">
+    <p>Paste a cropped screenshot of the current patient’s measurements, or choose an image. Review each value against the chart before applying it.</p>
+    <input type="file" id="patient-screenshot-file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
+    <button type="button" class="btn btn-gray" id="patient-screenshot-choose">Choose Image</button>
+    <p id="patient-screenshot-status" role="status" style="margin-top:10px"></p>
+    <div id="patient-screenshot-review" hidden>
+      <div class="fg" id="patient-screenshot-values" style="gap:6px;margin-bottom:10px"></div>
+      <button type="button" class="btn btn-blue" id="patient-screenshot-apply" disabled>Apply to Current Patient</button>
+    </div>
+  </div>
+</dialog>
+<script src="ocr/patient-screenshot.js" defer></script>
 
 <!-- IDMS Confirmation Modal -->
 <div id="idms-confirm-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center">

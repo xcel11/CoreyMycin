@@ -1,0 +1,202 @@
+'use strict';
+
+const patientScreenshotAssets = new URL('vendor/', document.currentScript.src);
+
+function parsePatientScreenshot(text) {
+  const fields = {
+    height: /^(?:height|ht)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(cm|inches|inch|in)\.?$/i,
+    weight: /^(?:(?:actual |body )?weight|wt)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(kg|[lI]bs?)\.?$/i,
+    scr: /^(?:serum creatinine|creatinine|s\.?\s*cr)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(mg\s*\/\s*d[lL])(?:\s+(?:collected|collection date)\s*:\s*((?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4})(?:\s+\d{1,2}:\d{2}(?:\s*[AP]M)?)?))?$/i,
+    gender: /^(?:(?:administrative |biological )?sex|sex at birth|gender)\s*[:=]?\s*(male|female|m|f)$/i
+  };
+  const labels = {
+    height: /^(?:height|ht)\b/i,
+    weight: /^(?:(?:actual |body )?weight|wt)\b/i,
+    scr: /^(?:serum creatinine|creatinine|s\.?\s*cr)\b/i,
+    gender: /^(?:(?:administrative |biological )?sex|sex at birth|gender)\b/i
+  };
+  const rows = text.split(/[\n|]/).map(line => line.trim());
+  const result = {};
+  for (const field of Object.keys(fields)) {
+    const lines = rows.filter(row => labels[field].test(row));
+    if (!lines.length) continue;
+    const candidates = lines.map(row => row.match(fields[field]));
+    if (candidates.some(match => !match)) continue;
+    const [first] = candidates;
+    if (candidates.some(match => match[0].toLowerCase() !== first[0].toLowerCase())) continue;
+    const [, value, rawUnit, collected] = first;
+    if (field === 'gender') {
+      result.gender = { value: /^m/i.test(value) ? 'male' : 'female' };
+    } else {
+      const unit = rawUnit.toLowerCase();
+      const number = Number(value);
+      if (field === 'height') {
+        const inches = unit === 'cm' ? number / 2.54 : number;
+        if (inches >= 36 && inches <= 96) result.height = { value, unit: unit === 'cm' ? 'cm' : 'inch' };
+      } else if (field === 'weight') {
+        const kg = unit === 'kg' ? number : number / 2.2046;
+        if (kg >= 1 && kg <= 500) result.weight = { value, unit: unit === 'kg' ? 'kg' : 'lbs' };
+      } else if (number > 0 && number <= 30) {
+        result.scr = { value, unit: 'mg/dL', collected };
+      }
+    }
+  }
+  return result;
+}
+
+const screenshotDialog = document.getElementById('patient-screenshot-dialog');
+const screenshotFile = document.getElementById('patient-screenshot-file');
+const screenshotChoose = document.getElementById('patient-screenshot-choose');
+const screenshotStatus = document.getElementById('patient-screenshot-status');
+const screenshotReview = document.getElementById('patient-screenshot-review');
+const screenshotValues = document.getElementById('patient-screenshot-values');
+const screenshotApply = document.getElementById('patient-screenshot-apply');
+let screenshotJob = null;
+let screenshotResult = {};
+let screenshotEngine;
+
+function openPatientScreenshotImport() {
+  screenshotStatus.textContent = '';
+  screenshotDialog.showModal();
+  screenshotChoose.focus();
+}
+
+function showScreenshotReview(result) {
+  screenshotResult = result;
+  screenshotValues.replaceChildren();
+  const fieldLabels = { height: 'Height', weight: 'Weight', scr: 'SCr', gender: 'Sex / gender' };
+  for (const [field, title] of Object.entries(fieldLabels)) {
+    const item = result[field];
+    const row = document.createElement('label');
+    row.style.cssText = 'display:flex;align-items:center;gap:6px';
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.value = field;
+    toggle.checked = !!item;
+    toggle.disabled = !item;
+    const value = item ? [item.value, item.unit].filter(Boolean).join(' ') : 'Enter manually';
+    const collected = item?.collected ? ` (collected ${item.collected})` : '';
+    row.append(toggle, `${title} \u2014 ${value}${collected}`);
+    screenshotValues.append(row);
+  }
+  screenshotReview.hidden = false;
+  screenshotApply.disabled = !Object.keys(result).length;
+}
+
+function loadScreenshotEngine() {
+  screenshotEngine ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL('tesseract.min.js', patientScreenshotAssets);
+    script.onload = () => resolve(window.Tesseract);
+    script.onerror = () => {
+      script.remove();
+      screenshotEngine = undefined;
+      reject(new Error('OCR engine did not load'));
+    };
+    document.head.append(script);
+  });
+  return screenshotEngine;
+}
+
+async function readPatientScreenshot(image) {
+  if (!screenshotDialog.open || screenshotJob) return;
+  screenshotReview.hidden = true;
+  screenshotValues.replaceChildren();
+  screenshotResult = {};
+  if (!/^image\/(?:png|jpeg|webp|bmp)$/.test(image.type) || image.size > 20 * 1024 * 1024) {
+    screenshotStatus.textContent = 'Choose a PNG, JPEG, WebP, or BMP image up to 20 MB.';
+    return;
+  }
+
+  const job = { worker: null };
+  screenshotJob = job;
+  screenshotChoose.disabled = true;
+  screenshotStatus.textContent = 'Reading screenshot\u2026';
+  let timeout;
+  try {
+    const OCR = await loadScreenshotEngine();
+    if (screenshotJob !== job) return;
+    const { data } = await new Promise((resolve, reject) => {
+      job.cancel = reject;
+      timeout = setTimeout(() => reject(new Error('OCR timed out')), 45000);
+      OCR.createWorker('eng', OCR.OEM.LSTM_ONLY, {
+        workerPath: new URL('worker.min.js', patientScreenshotAssets).href,
+        corePath: new URL('tesseract-core-lstm.wasm.js', patientScreenshotAssets).href,
+        langPath: patientScreenshotAssets.href,
+        workerBlobURL: false,
+        cacheMethod: 'none',
+        errorHandler: reject
+      }).then(async worker => {
+        if (screenshotJob !== job) {
+          await worker.terminate();
+          return;
+        }
+        job.worker = worker;
+        await worker.setParameters({ tessedit_pageseg_mode: OCR.PSM.AUTO });
+        resolve(await worker.recognize(image));
+      }).catch(reject);
+    });
+    if (screenshotJob !== job) return;
+    const result = parsePatientScreenshot(data.text);
+    showScreenshotReview(result);
+    screenshotStatus.textContent = Object.keys(result).length
+      ? 'Check the values and units against the chart. Uncheck anything you want to skip.'
+      : 'No clear values found. Try cropping to the labels and measurements, or enter them manually.';
+  } catch {
+    if (screenshotJob === job) screenshotStatus.textContent = 'Could not read this image. Try another screenshot.';
+  } finally {
+    clearTimeout(timeout);
+    if (screenshotJob === job) {
+      screenshotJob = null;
+      screenshotChoose.disabled = false;
+      await job.worker?.terminate();
+    }
+  }
+}
+
+screenshotChoose.addEventListener('click', () => screenshotFile.click());
+screenshotFile.addEventListener('change', () => {
+  const [file] = screenshotFile.files;
+  screenshotFile.value = '';
+  if (file) readPatientScreenshot(file);
+});
+screenshotDialog.addEventListener('paste', event => {
+  const image = [...event.clipboardData.files].find(file => file.type.startsWith('image/'));
+  if (!image) return;
+  event.preventDefault();
+  readPatientScreenshot(image);
+});
+screenshotValues.addEventListener('change', () => {
+  screenshotApply.disabled = !screenshotValues.querySelector('input:checked');
+});
+document.getElementById('patient-screenshot-close').addEventListener('click', () => screenshotDialog.close());
+screenshotDialog.addEventListener('close', () => {
+  screenshotJob?.cancel?.(new Error('Import closed'));
+  screenshotJob?.worker?.terminate();
+  screenshotJob = null;
+  screenshotChoose.disabled = false;
+  screenshotReview.hidden = true;
+  screenshotApply.disabled = true;
+  screenshotValues.replaceChildren();
+  screenshotResult = {};
+});
+screenshotApply.addEventListener('click', () => {
+  const selected = [...screenshotValues.querySelectorAll('input:checked')].map(input => input.value);
+  if (!selected.length) return;
+  const imported = Object.fromEntries(selected.map(field => [field, screenshotResult[field]]));
+  syncPatientUnitButtons(imported.height?.unit ?? STATE.htUnit, imported.weight?.unit ?? STATE.wtUnit);
+  for (const field of ['height', 'weight', 'scr']) {
+    if (!imported[field]) continue;
+    set(field, imported[field].value);
+    set('fu-' + field, imported[field].value);
+  }
+  if (imported.gender) applyPatientGenderSelection(imported.gender.value);
+  patientPlausibility('main', { allowIncomplete: true });
+  patientPlausibility('fu', { allowIncomplete: true });
+  calcInitialDosing(true);
+  if (sv('fu-goal-val') === 'auc') calcFuAucAuto();
+  else calcSSTAuto();
+  updateFuNote();
+  updateMgKgHints();
+  screenshotDialog.close();
+});
