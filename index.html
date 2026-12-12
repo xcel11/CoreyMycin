@@ -976,7 +976,7 @@
         <span id="patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
-        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Capture Screenshot</button>
+        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Import</button>
         <button type="button" class="btn btn-gray" data-screenshot-stop style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4" hidden>Stop Sharing</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
@@ -1749,7 +1749,7 @@
         <span id="fu-patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
-        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Capture Screenshot</button>
+        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Import</button>
         <button type="button" class="btn btn-gray" data-screenshot-stop style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4" hidden>Stop Sharing</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillFuTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
@@ -12596,7 +12596,7 @@ refreshAllDateButtonLabels();
   </div>
   <div class="changelog-body">
     <p>Choose the tab, window, or screen showing the measurements. You can also paste a cropped screenshot or choose an image. Review each value against the chart before applying it.</p>
-    <p>Your selected window stays shared until you click Stop Sharing. CoreyMycin reads a frame only when you click Capture Screenshot.</p>
+    <p>Your selected window stays shared until you click Stop Sharing. CoreyMycin reads one frame per capture.</p>
     <button type="button" class="btn btn-gray" id="patient-screenshot-capture">Capture Again</button>
     <button type="button" class="btn btn-gray" data-screenshot-stop hidden>Stop Sharing</button>
     <input type="file" id="patient-screenshot-file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
