@@ -1811,7 +1811,10 @@
         <!-- LEFT: Dose, Interval, Level, PK -->
         <div style="flex:1;min-width:260px">
           <div class="sub">
-            <div class="sub-title" id="fu-sst-subtitle">Current Order &amp; Measured Level</div>
+            <div class="sub-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span id="fu-sst-subtitle">Current Order &amp; Measured Level</span>
+              <button type="button" id="fu-pre-crrt-btn" class="sel-btn dose-pick-btn" aria-pressed="false" aria-controls="fu-sst-timing" onclick="toggleFuPreCrrtRegimen()" hidden>Regimen before CRRT</button>
+            </div>
 
             <div class="fg" style="flex-basis:100%">
               <label>Dose (mg)</label>
@@ -1847,40 +1850,10 @@
 
             <div class="rg" id="sst-pk-results" style="margin-top:8px"></div>
           </div>
-
-          <details class="sub" id="fu-pre-crrt-regimen" hidden>
-            <summary class="sub-title" style="cursor:pointer">Regimen before CRRT</summary>
-            <div class="fg" style="flex-basis:100%">
-              <label id="fu-pre-crrt-dose-label">Dose (mg)</label>
-              <input type="hidden" id="fu-pre-crrt-dose">
-              <div class="toggle-btn-group" id="fu-pre-crrt-dose-btn-group" role="group" aria-labelledby="fu-pre-crrt-dose-label">
-                <div class="dose-col"><button type="button" class="sel-btn active" data-value="" aria-pressed="true" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">None</button><span class="mgkg-lbl"></span></div>
-                <div class="dose-col"><button type="button" class="sel-btn" data-value="500" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">500</button><span class="mgkg-lbl" id="pre-crrt-lbl-500"></span></div>
-                <div class="dose-col"><button type="button" class="sel-btn" data-value="750" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">750</button><span class="mgkg-lbl" id="pre-crrt-lbl-750"></span></div>
-                <div class="dose-col"><button type="button" class="sel-btn" data-value="1000" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1000</button><span class="mgkg-lbl" id="pre-crrt-lbl-1000"></span></div>
-                <div class="dose-col"><button type="button" class="sel-btn" data-value="1250" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1250</button><span class="mgkg-lbl" id="pre-crrt-lbl-1250"></span></div>
-                <div class="dose-col"><button type="button" class="sel-btn" data-value="1500" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1500</button><span class="mgkg-lbl" id="pre-crrt-lbl-1500"></span></div>
-                <div class="dose-col"><button type="button" class="sel-btn" data-value="1750" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">1750</button><span class="mgkg-lbl" id="pre-crrt-lbl-1750"></span></div>
-                <div class="dose-col"><button type="button" class="sel-btn" data-value="2000" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-dose', this); updateFuNote()">2000</button><span class="mgkg-lbl" id="pre-crrt-lbl-2000"></span></div>
-              </div>
-            </div>
-
-            <div class="fg">
-              <label id="fu-pre-crrt-interval-label">Interval</label>
-              <input type="hidden" id="fu-pre-crrt-interval">
-              <div class="toggle-btn-group" id="fu-pre-crrt-interval-btn-group" role="group" aria-labelledby="fu-pre-crrt-interval-label">
-                <button type="button" class="sel-btn active" data-value="" aria-pressed="true" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">None</button>
-                <button type="button" class="sel-btn" data-value="8" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">8h</button>
-                <button type="button" class="sel-btn" data-value="12" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">12h</button>
-                <button type="button" class="sel-btn" data-value="18" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">18h</button>
-                <button type="button" class="sel-btn" data-value="24" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">24h</button>
-              </div>
-            </div>
-          </details>
         </div>
 
         <!-- RIGHT: Timing -->
-        <div style="min-width:200px;flex-shrink:0">
+        <div id="fu-sst-timing" style="min-width:200px;flex-shrink:0">
           <div class="sub-title" style="margin-bottom:6px">Timing</div>
 
           <div class="fg" id="fu-sst-last-dose-date-wrap">
@@ -4767,9 +4740,7 @@ function resetInitialDosing() {
 // TROUGH F/U - CLEAR & TEST
 // =====================================================
 function resetFuDosing() {
-  document.getElementById('fu-pre-crrt-regimen').open = false;
-  selectFuPreCrrtRegimen('fu-pre-crrt-dose');
-  selectFuPreCrrtRegimen('fu-pre-crrt-interval');
+  _fuPreCrrtRegimen = false;
   // Clear Fu patient fields
   ['fu-age','fu-scr','fu-height','fu-weight'].forEach(id => set(id, ''));
   document.getElementById('fu-gender-val').value = '';
@@ -6206,7 +6177,6 @@ function updateMgKgHints() {
   [
     { prefix: 'md-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
     { prefix: 'sst-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
-    { prefix: 'pre-crrt-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
     { prefix: 'fu-lbl-', doses: [500, 750, 1000, 1250, 1500, 1750, 2000] },
   ].forEach(({ prefix, doses }) => {
     doses.forEach(d => {
@@ -8559,7 +8529,7 @@ function deleteHistoryNote(i) {
 function calcSSTAuto() {
   const pk = getFuPatientPK() || getPatientPK();
   const dose = v('sst-dose'), tau = parseFloat(sv('sst-interval')), levelMeas = v('sst-level');
-  const t = dtHoursDiff(sv('sst-dose-date'), 'sst-dose-time', sv('sst-level-date'), 'sst-level-time');
+  const t = isFuPreCrrtRegimen() ? NaN : dtHoursDiff(sv('sst-dose-date'), 'sst-dose-time', sv('sst-level-date'), 'sst-level-time');
   const hasValidTimeToLevel = !isNaN(t) && t > 0;
   document.getElementById('sst-t-to-level').textContent = hasValidTimeToLevel ? fmt(t, 2) + ' hrs' : '-';
   if (!pk || isNaN(dose) || !dose || isNaN(tau) || !tau || isNaN(levelMeas) || !levelMeas) {
@@ -10023,6 +9993,17 @@ function isFuCRRTGoal() {
   return sv('fu-goal-val') === 'trough-15-25-crrt';
 }
 
+let _fuPreCrrtRegimen = false;
+
+function isFuPreCrrtRegimen() {
+  return isFuCRRTGoal() && _fuPreCrrtRegimen;
+}
+
+function toggleFuPreCrrtRegimen() {
+  _fuPreCrrtRegimen = !_fuPreCrrtRegimen;
+  updateFuNote();
+}
+
 function isFuHDInterval(val) {
   return val === 'MWF' || val === 'TuThSa' || val === 'PRN' || val === 'NOT_SCHEDULED';
 }
@@ -10036,9 +10017,8 @@ function fuIntervalDisplay(val, mode) {
 }
 
 function configureFuIntervalButtons(groupId, hiddenId) {
-  const goal = sv('fu-goal-val');
-  const isHD = goal === 'trough-15-20-hd';
-  const isCRRT = goal === 'trough-15-25-crrt';
+  const isHD = isFuHDGoal();
+  const isCRRT = isFuCRRTGoal() && !(hiddenId === 'sst-interval' && isFuPreCrrtRegimen());
   const hidden = document.getElementById(hiddenId);
   const current = hidden ? hidden.value : '';
   const buttons = Array.from(document.querySelectorAll('#' + groupId + ' .sel-btn'));
@@ -10167,7 +10147,7 @@ function updateFuAucDrawMode() {
   const hasGoal = !!sv('fu-goal-val');
   updateFuLevelDrawLabels();
   const troughBtns = document.getElementById('fu-trough-dose-btns');
-  if (troughBtns) troughBtns.style.display = (!isHD && (hasNewOrder || isCRRT)) ? 'flex' : 'none';
+  if (troughBtns) troughBtns.style.display = (!isHD && (hasNewOrder || (isCRRT && !isFuPreCrrtRegimen()))) ? 'flex' : 'none';
   const peakBtns = document.getElementById('fu-peak-dose-btns');
   if (peakBtns) peakBtns.style.display = (isAUC && hasNewOrder) ? 'flex' : 'none';
   const contSchedule = document.getElementById('fu-cont-schedule-wrap');
@@ -10189,6 +10169,15 @@ function getDefaultFuNextTroughDoseNumber() {
 
 function autoCalcFuCurrentRegimenNextTrough(nthDoseOverride) {
   if (!isFuCRRTGoal() || hasFuChangeRegimen()) return false;
+  if (isFuPreCrrtRegimen()) {
+    const time = document.getElementById('fu-next-trough-time');
+    if (time.classList.contains('auto-calc')) {
+      set('fu-next-trough-time', '');
+      set('fu-next-trough', '');
+      clearFuNextTroughAutoCalc();
+    }
+    return false;
+  }
   const startDate = sv('sst-dose-date');
   const rawTime = sv('sst-dose-time').replace(/\D/g, '');
   const nthDose = nthDoseOverride || 4;
@@ -10569,16 +10558,6 @@ function onFuFirstDoseChange() {
 // ---- SST dose/interval button setters ----
 let _sstPulseMode = false;
 
-function selectFuPreCrrtRegimen(fieldId, button) {
-  const selectedValue = button && !button.classList.contains('active') ? button.dataset.value : '';
-  set(fieldId, selectedValue);
-  document.querySelectorAll(`#${fieldId}-btn-group .sel-btn`).forEach(option => {
-    const selected = option.dataset.value === selectedValue;
-    option.classList.toggle('active', selected);
-    option.setAttribute('aria-pressed', String(selected));
-  });
-}
-
 function setSSTDose(btn, val) {
   const wasActive = btn.classList.contains('active');
   document.querySelectorAll('#sst-dose-btn-group .sel-btn').forEach(b => b.classList.remove('active'));
@@ -10675,7 +10654,7 @@ function clearSSTLevelDateTime() {
 }
 
 function autoCalcSSTLevelDraw() {
-  if (isFuHDGoal()) return;
+  if (isFuHDGoal() || isFuPreCrrtRegimen()) return;
   const interval = parseFloat(sv('sst-interval'));
   const startDate = sv('sst-dose-date');
   const rawTime = sv('sst-dose-time').replace(/\D/g,'');
@@ -10761,12 +10740,23 @@ function updateFuGoalMode() {
     syncPulseReasonButton(document.getElementById('fu-pulse-btn'), _fuPulseReasonMode);
     syncPulseReasonButton(document.getElementById('sst-pulse-btn'), _sstPulseReasonMode);
   }
-  document.getElementById('fu-pre-crrt-regimen').hidden = !isCRRT;
+  if (!isCRRT) _fuPreCrrtRegimen = false;
+  const isPriorRegimen = isFuPreCrrtRegimen();
+  const priorRegimenButton = document.getElementById('fu-pre-crrt-btn');
+  priorRegimenButton.hidden = !isCRRT;
+  priorRegimenButton.classList.toggle('active', isPriorRegimen);
+  priorRegimenButton.setAttribute('aria-pressed', String(isPriorRegimen));
+  document.getElementById('fu-sst-timing').style.opacity = isPriorRegimen ? '.45' : '';
+  ['fu-sst-last-dose-date-wrap', 'fu-sst-last-dose-time-wrap', 'fu-sst-level-timing'].forEach(id => {
+    document.getElementById(id).querySelectorAll('input, button').forEach(control => {
+      control.disabled = isPriorRegimen;
+    });
+  });
   configureFuIntervalButtons('sst-interval-btn-group', 'sst-interval');
   configureFuIntervalButtons('fu-new-interval-btn-group', 'fu-new-interval');
   syncFuPulseAvailability();
   const currentIntervalLabel = document.getElementById('sst-interval-label');
-  if (currentIntervalLabel) currentIntervalLabel.textContent = isHD ? 'HD Schedule' : (isCRRT ? 'CRRT Interval' : 'Interval');
+  if (currentIntervalLabel) currentIntervalLabel.textContent = isHD ? 'HD Schedule' : (isCRRT && !isPriorRegimen ? 'CRRT Interval' : 'Interval');
   const newIntervalLabel = document.getElementById('fu-new-interval-label');
   if (newIntervalLabel) newIntervalLabel.textContent = isHD ? 'HD Schedule' : (isCRRT ? 'CRRT Interval' : 'Interval');
   const levelDateLabel = document.getElementById('sst-level-date-label');
@@ -10808,7 +10798,7 @@ function updateFuGoalMode() {
   const title = document.getElementById('fu-sst-title');
   if (title) title.textContent = isAUC ? 'Steady-State Peak and Trough' : (isHD ? 'HD Random Level Follow-Up' : (isCRRT ? 'CRRT Level Follow-Up' : 'Steady-State Trough'));
   const subtitle = document.getElementById('fu-sst-subtitle');
-  if (subtitle) subtitle.innerHTML = isAUC ? 'Current Order &amp; Peak/Trough Levels' : (isHD ? 'Current Post-HD Order &amp; Measured Random Level' : 'Current Order &amp; Measured Level');
+  if (subtitle) subtitle.innerHTML = isAUC ? 'Current Order &amp; Peak/Trough Levels' : (isHD ? 'Current Post-HD Order &amp; Measured Random Level' : (isPriorRegimen ? 'Order before CRRT' : 'Current Order &amp; Measured Level'));
   const single = document.getElementById('fu-sst-single-level');
   if (single) single.style.display = isAUC ? 'none' : '';
   const aucLevels = document.getElementById('fu-auc-levels');
@@ -11659,6 +11649,7 @@ function updateFuNote() {
   const isHD = fuGoal === 'trough-15-20-hd';
   const isCRRT = fuGoal === 'trough-15-25-crrt';
   const isRRT = isHD || isCRRT;
+  const isPriorRegimen = isFuPreCrrtRegimen();
   if (isAUC) calcFuAucAuto();
   else calcSSTAuto();
   const fuLevelPk = isAUC ? _fuAucResult : _sstResult;
@@ -11930,7 +11921,7 @@ function updateFuNote() {
   note += `Other nephrotoxic drugs ordered? ${fuNephroStr}\n`;
   if (_fuTherapyEnding) note += `Date/Time Next Level Due: none indicated, therapy ending\n`;
   else if (_sstPulseMode || isHD) note += `Date/Time Next Random Due: ${nextTroughDate} at ${nextTroughTime}\n`;
-  else if (isCRRT) note += `Date/Time Next Trough Due: ${nextTroughDate} at ${nextTroughTime}\n`;
+  else if (isCRRT && (!isPriorRegimen || isChange)) note += `Date/Time Next Trough Due: ${nextTroughDate} at ${nextTroughTime}\n`;
   note += isHD ? `Estimated pharmacokinetic parameters are: HD\n`
     : (isCRRT ? `Estimated pharmacokinetic parameters are: CRRT\n`
       : `Estimated pharmacokinetic parameters are: Ke = ${fuPkKeVal} hours-1, half-life = ${fuPkHlVal} hours, and volume of distribution = ${fuPkVdVal} liters (${fuPkVdKgVal} L/kg)\n`);
@@ -11945,11 +11936,14 @@ function updateFuNote() {
     else if (isCurrentHDNotScheduled) assessmentContext += `Patient is on HD but the medical team has not yet noted an HD schedule. `;
     else assessmentContext += `Patient is currently receiving vancomycin ${currDoseStr} mg IV post-hemodialysis ${currIntervalRaw || '__________'}. `;
   } else if (isCRRT) {
-    assessmentContext += `Patient is on CRRT${fuRrtComment ? ` (${fuRrtComment})` : ''} and is currently receiving vancomycin ${currDoseStr} mg IV q12h. `;
-    const priorDose = sv('fu-pre-crrt-dose');
-    const priorInterval = sv('fu-pre-crrt-interval');
-    if (priorDose && priorInterval) {
-      assessmentContext += `Before CRRT, the patient received vancomycin ${priorDose} mg IV q${priorInterval}h. `;
+    const crrtContext = `Patient is on CRRT${fuRrtComment ? ` (${fuRrtComment})` : ''}`;
+    if (isPriorRegimen) {
+      assessmentContext += `${crrtContext}. `;
+      if (currDoseRaw && currIntervalRaw) {
+        assessmentContext += `Before CRRT, the patient received vancomycin ${currDoseRaw} mg IV q${currIntervalRaw}h. `;
+      }
+    } else {
+      assessmentContext += `${crrtContext} and is currently receiving vancomycin ${currDoseStr} mg IV q12h. `;
     }
   } else if (_sstPulseMode) {
     assessmentContext += `Patient is currently receiving vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_sstPulseReasonMode)}. `;
@@ -11967,7 +11961,8 @@ function updateFuNote() {
   const troughAssessmentText = isHD
     ? `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}.`
     : `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}, and was ${troughTiming} level.${(_fuPulseMode || _sstPulseMode || isCRRT) ? '' : ` True trough = ${trueTroughStr} mcg/mL.`}`;
-  note += `${assessmentContext}\n\n${troughAssessmentText}\n\n`;
+  note += `${assessmentContext}\n\n`;
+  if (!isPriorRegimen) note += `${troughAssessmentText}\n\n`;
 
   // Plan
   const fuGoalUpperBoundMap = { 'auc': 20, 'trough-10-15': 15, 'trough-15-20': 20, 'trough-15-20-hd': 20, 'trough-15-25-crrt': 25 };
@@ -11975,7 +11970,8 @@ function updateFuNote() {
   const fuRandomOrderPhrase = nextTroughTime === 'AM'
     ? `A vancomycin random level has been ordered for ${nextTroughDate} with AM labs.`
     : `A vancomycin random level has been ordered for ${nextTroughDate} at ${nextTroughTime}.`;
-  note += 'Plan:\n';
+  const fuVirPlan = virPlanSentence();
+  if (!isPriorRegimen || isChange || _fuTherapyEnding || fuVirPlan) note += 'Plan:\n';
   if (isHD) {
     if (isChange) {
       if (isNewHDPrn || isNewHDNotScheduled) {
@@ -11997,6 +11993,10 @@ function updateFuNote() {
       if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
       else note += `2. ${fuRandomOrderPhrase}\n`;
     }
+  } else if (isPriorRegimen) {
+    if (isChange) note += `1. Start vancomycin ${newDoseStr} mg IV q12h, first dose due ${firstDoseDate} at ${firstDoseTime}.\n`;
+    if (_fuTherapyEnding) note += `${isChange ? 2 : 1}. ${fuNoMoreLevelPlan}\n`;
+    else if (isChange) note += `2. A vancomycin trough level has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
   } else if (isCRRT) {
     if (isChange) note += `1. Change vancomycin dose to ${newDoseStr} mg IV q12h, first dose due ${firstDoseDate} at ${firstDoseTime}.\n`;
     else note += `1. Continue current vancomycin dose of ${currDoseStr} mg IV q12h.\n`;
@@ -12028,7 +12028,7 @@ function updateFuNote() {
   note += '\nA pharmacist will continue to follow. Thank you for the consult.\n';
   if (fuSig) note += `\n${fuSig}\n`;
   note += `Extension ${sv('n-extension') || '*34170'}`;
-  note = insertPlanItem(note, virPlanSentence());
+  note = insertPlanItem(note, fuVirPlan);
   if (_fuDeEscalationComment && deEscalationPromptEligible(_fuCultStatus, 'fu-indication-btn-group', 'fu-indication')) {
     note = insertAssessmentComment(note, deEscalationRecommendationSentence(_fuCultStatus, 'fu-indication-btn-group', 'fu-indication'));
   }
