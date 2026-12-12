@@ -1079,6 +1079,13 @@
           </div>
         </div>
         <div class="fg">
+          <label for="default-patient-units">Default Height / Weight Units</label>
+          <select id="default-patient-units" onchange="setDefaultPatientUnits(this.value)">
+            <option value="metric">cm / kg</option>
+            <option value="imperial">in / lb</option>
+          </select>
+        </div>
+        <div class="fg">
           <label>Auto-pick Initial Regimen</label>
           <div class="utog">
             <button id="auto-regimen-on" class="active" onclick="setInitialAutoRegimen(true)">On</button>
@@ -2939,7 +2946,7 @@ function saveCurrentPatientHistory() {
   updatePatientHistoryControls();
 }
 
-function setUnitButtonsForHistory(htUnit, wtUnit) {
+function syncPatientUnitButtons(htUnit, wtUnit) {
   STATE.htUnit = htUnit || 'cm';
   STATE.wtUnit = wtUnit || 'kg';
   if (typeof _fuState !== 'undefined') {
@@ -2955,7 +2962,7 @@ function setUnitButtonsForHistory(htUnit, wtUnit) {
 function applyPatientHistoryRecord(rec) {
   if (!rec) return;
   _patientHistorySuppress = true;
-  setUnitButtonsForHistory(rec.htUnit, rec.wtUnit);
+  syncPatientUnitButtons(rec.htUnit, rec.wtUnit);
   set('age', rec.age); set('scr', rec.scr); set('height', rec.height); set('weight', rec.weight);
   set('fu-age', rec.age); set('fu-scr', rec.scr); set('fu-height', rec.height); set('fu-weight', rec.weight);
   set('amputation', rec.amputation || '0');
@@ -3040,6 +3047,7 @@ function handlePatientIdentityChange(changedField, scope='main', preservedValue=
   set('amputation', '0');
   if (changedField === 'gender') applyPatientGenderSelection(sourceValue);
   else clearPatientGenderSelection();
+  applyDefaultPatientUnits();
   resetDosingSelections();
   _lastPK = null;
   _patientIdentityClearEnabled = false;
@@ -3380,11 +3388,26 @@ function applyNoteContentPreferences(text) {
   return normalizeLiveNoteSpacing(filtered.join('\n'));
 }
 
+function applyDefaultPatientUnits() {
+  const imperial = sv('default-patient-units') === 'imperial';
+  // Shared units can only change when neither tab has a value for that measurement.
+  const htUnit = sv('height') || sv('fu-height') ? STATE.htUnit : (imperial ? 'inch' : 'cm');
+  const wtUnit = sv('weight') || sv('fu-weight') ? STATE.wtUnit : (imperial ? 'lbs' : 'kg');
+  syncPatientUnitButtons(htUnit, wtUnit);
+}
+
+function setDefaultPatientUnits(units, {silent = false} = {}) {
+  set('default-patient-units', units === 'imperial' ? 'imperial' : 'metric');
+  applyDefaultPatientUnits();
+  if (!silent) persistSettings();
+}
+
 function persistSettings() {
   localStorage.setItem('vancopk-v2',JSON.stringify({
     saMic:sv('sa-mic'), amp:sv('amputation'),
     idmsOn:STATE.idmsOn, slope:v('idms-slope'), intercept:v('idms-intercept'),
     signature: document.getElementById('s-signature').value.trim(),
+    defaultPatientUnits: sv('default-patient-units'),
     initialAutoRegimen: initialAutoRegimenEnabled(),
     ldDefaultLeadMinutes: getLDDefaultLeadMinutes(),
     noteContentPreferences: _noteContentPreferences
@@ -3629,6 +3652,7 @@ function resetSettings() {
   });
   document.getElementById('sa-mic').value='1'; document.getElementById('amputation').value='0';
   setIDMS(false, {silent:true}); set('idms-slope',0.95); set('idms-intercept',0.27);
+  setDefaultPatientUnits('metric', {silent:true});
   setInitialAutoRegimen(true, {silent:true});
   setLDDefaultLeadMinutes(0, {silent:true});
   document.getElementById('s-signature').value='';
@@ -3650,6 +3674,7 @@ function loadSettings() {
     if(typeof p.idmsOn!=='undefined') setIDMS(p.idmsOn, {silent:true});
     if(p.slope) set('idms-slope',p.slope);
     if(p.intercept) set('idms-intercept',p.intercept);
+    setDefaultPatientUnits(p.defaultPatientUnits, {silent:true});
     if(typeof p.initialAutoRegimen !== 'undefined') setInitialAutoRegimen(p.initialAutoRegimen, {silent:true});
     if(typeof p.ldDefaultLeadMinutes !== 'undefined') setLDDefaultLeadMinutes(p.ldDefaultLeadMinutes, {silent:true});
     else syncLDDefaultLeadButtons();
@@ -4711,8 +4736,8 @@ function fillTestData() {
   resetInitialDosing();
   set('age', '52');
   set('scr', '0.9');
-  set('height', '178');
-  set('weight', '85');
+  set('height', STATE.htUnit === 'inch' ? (178 / 2.54).toFixed(2) : '178');
+  set('weight', STATE.wtUnit === 'lbs' ? (85 * 2.2046).toFixed(2) : '85');
   // Set gender to Male
   const genderBtns = document.querySelectorAll('#gender-btn-group .sel-btn');
   if (genderBtns[0]) genderBtns[0].click(); // Male
@@ -4885,6 +4910,7 @@ function resetAllEntries() {
 
   resetInitialDosing();
   resetFuDosing();
+  applyDefaultPatientUnits();
 
   // Initial note template fields
   ['n-indication','n-renal-status','n-renal-comment','n-hd-comment','n-last-hd','n-uo-rate','n-contrast-when','n-nephro-what','n-abx-manual','n-abx-manual-entry','n-nephro-entry'].forEach(id => set(id, ''));
@@ -4980,7 +5006,9 @@ function fillFuTestData() {
   _patientIdentityClearEnabled = false;
   resetFuDosing();
   // Fill patient demographics
-  set('fu-age','52'); set('fu-scr','0.9'); set('fu-height','178'); set('fu-weight','85');
+  set('fu-age','52'); set('fu-scr','0.9');
+  set('fu-height', _fuState.htUnit === 'inch' ? (178 / 2.54).toFixed(2) : '178');
+  set('fu-weight', _fuState.wtUnit === 'lbs' ? (85 * 2.2046).toFixed(2) : '85');
   // Set Male gender
   const malBtn = document.querySelector('#fu-gender-btn-group .sel-btn');
   if (malBtn) { malBtn.click(); }
