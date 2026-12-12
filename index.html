@@ -1965,6 +1965,23 @@
       <h2>New Order <span style="font-size:.68em;font-weight:500;color:#f4f6f7;opacity:.9">(change regimen mode)</span></h2><span class="tog" id="icon-fu-s-new-order">^</span>
     </div>
     <div class="card-body" id="fu-s-new-order">
+      <details class="sub" id="fu-reload-section">
+        <summary class="sub-title" id="fu-reload-summary" style="display:list-item;cursor:pointer">Reload Dose</summary>
+        <div class="fg" style="margin-top:8px">
+          <input type="hidden" id="fu-reload-dose">
+          <div class="toggle-btn-group" id="fu-reload-dose-btn-group">
+            <button type="button" class="sel-btn active" onclick="setFuReloadDose(this,0)">None</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,500)">500</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,750)">750</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1000)">1000</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1250)">1250</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1500)">1500</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1750)">1750</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2000)">2000</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2250)">2250</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2500)">2500</button>
+          </div>
+      </details>
       <div class="sub">
         <div class="sub-title">New Dose</div>
         <div class="fg" style="flex-basis:100%">
@@ -2002,22 +2019,6 @@
         </div>
       </div>
       <div class="sub" id="fu-first-dose-section">
-        <div class="fg" id="fu-reload-section" style="margin-bottom:8px">
-          <label>Reload Dose (mg)</label>
-          <input type="hidden" id="fu-reload-dose">
-          <div class="toggle-btn-group" id="fu-reload-dose-btn-group">
-            <button type="button" class="sel-btn active" onclick="setFuReloadDose(this,0)">None</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,500)">500</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,750)">750</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1000)">1000</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1250)">1250</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1500)">1500</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1750)">1750</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2000)">2000</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2250)">2250</button>
-            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2500)">2500</button>
-          </div>
-        </div>
         <div class="sub-title" id="fu-first-dose-title">First Dose Date/Time</div>
         <div style="display:grid;grid-template-columns:auto auto;gap:8px 14px;align-items:end;justify-content:start">
           <div class="fg">
@@ -9871,8 +9872,11 @@ function getFuScheduledDoseMs(n, interval) {
 function updateFuReloadUI() {
   const available = !_fuPulseMode && !isFuHDGoal();
   if (!available && sv('fu-reload-dose')) clearFuReloadDose();
-  document.getElementById('fu-reload-section').style.display = available ? '' : 'none';
+  const section = document.getElementById('fu-reload-section');
+  section.style.display = available ? '' : 'none';
+  if (!_fuChangeRegimenMode || !available) section.open = false;
   const reload = getFuReloadDose();
+  document.getElementById('fu-reload-summary').textContent = reload ? `Reload Dose (${reload} mg)` : 'Reload Dose';
   document.getElementById('fu-first-dose-title').textContent = reload
     ? 'Reload Date/Time (Dose 1)' : 'First Dose Date/Time';
   const start = document.getElementById('fu-reload-maint-start');
