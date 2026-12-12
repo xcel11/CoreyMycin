@@ -955,7 +955,7 @@
       <button type="button" data-tab-target="tab-special" onclick="switchTab('tab-special')">Special Populations</button>
     </div>
   </div>
-  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.36</button>
+  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.37</button>
 </div>
 
 <!-- ========================================================
@@ -5377,6 +5377,12 @@ function showChangelogTab(tab) {
 }
 
 const CHANGELOG_SUMMARIES = {
+  '1.37': [
+    'Added a one-time reload dose when changing a Follow-Up regimen.',
+    'Added cm / kg and in / lb defaults for patient height and weight.',
+    'Improved culture controls, repeat-culture notes, and keyboard selection.',
+    'Updated the Follow-Up workflow for regimens started before CRRT.'
+  ],
   '1.36': [
     'Fixed pneumonia subtype radial-wheel selection so HAP, CAP, and aspiration choices apply on release.',
     'Expanded overestimated renal-function note wording to use serum creatinine instead of SCr.',
@@ -12621,16 +12627,37 @@ refreshAllDateButtonLabels();
     </div>
     <div class="changelog-body">
       <div class="changelog-section active" data-section="current">
-        <span class="changelog-version">Version 1.36</span>
+        <span class="changelog-version">Version 1.37</span>
         <p>Changes added in this version:</p>
         <ul>
-          <li>Fixed the Pneumonia long-press radial wheel so releasing on HAP, CAP, or Aspiration actually selects that subtype and updates the live note.</li>
-          <li>Changed the overestimated renal-function live-note wording to write out serum creatinine instead of abbreviating it as SCr.</li>
-          <li>Changed duplicate culture rows to populate in ascending order downward so repeat cultures read visually as 2nd, 3rd, 4th, etc.</li>
-          <li>Added a 1.35 backup and renamed the active file to CoreyMycin_v1.36.html as part of the version update workflow.</li>
+          <li>Added a collapsed Reload Dose section at the top of Follow-Up New Order. The heading shows the selected amount when collapsed.</li>
+          <li>Counted the reload as the first dose of the new regimen, with maintenance beginning one interval later. Trough and AUC peak and trough timing follow the dose sequence.</li>
+          <li>Updated the Follow-Up plan to say “Reload vancomycin” and show the maintenance start without a dose-number parenthetical.</li>
+          <li>Added side-by-side cm / kg and in / lb buttons in Settings. The saved preference applies to new entries in Initial Dosing and Follow-Up, and entered measurements keep their current units.</li>
+          <li>Made Enter select the highlighted culture result immediately, including when there is just one match. Free-text entries still work when no suggestion is shown.</li>
+          <li>Moved culture add badges to the upper right, removed their drop shadow, and aligned the Follow-Up culture button order with Initial Dosing.</li>
+          <li>Updated repeat-culture note wording to identify the sets by ordinal, such as “A 1st and 2nd set of blood cultures.”</li>
+          <li>Added a Regimen before CRRT button to label the current order as pre-CRRT. The note distinguishes that order from the new regimen started on CRRT.</li>
+          <li>Shortened the browser tab title to CoreyMycin and established the GitHub Pages website as the starting point for future updates.</li>
+          <li>Archived the pre-release 1.36 website file before updating the version.</li>
         </ul>
       </div>
       <div class="changelog-section" data-section="history">
+        <div class="changelog-entry">
+          <span class="changelog-version">Version 1.37</span>
+          <ul>
+            <li>Added a collapsed Reload Dose section at the top of Follow-Up New Order. The heading shows the selected amount when collapsed.</li>
+            <li>Counted the reload as the first dose of the new regimen, with maintenance beginning one interval later. Trough and AUC peak and trough timing follow the dose sequence.</li>
+            <li>Updated the Follow-Up plan to say “Reload vancomycin” and show the maintenance start without a dose-number parenthetical.</li>
+            <li>Added side-by-side cm / kg and in / lb buttons in Settings. The saved preference applies to new entries in Initial Dosing and Follow-Up, and entered measurements keep their current units.</li>
+            <li>Made Enter select the highlighted culture result immediately, including when there is just one match. Free-text entries still work when no suggestion is shown.</li>
+            <li>Moved culture add badges to the upper right, removed their drop shadow, and aligned the Follow-Up culture button order with Initial Dosing.</li>
+            <li>Updated repeat-culture note wording to identify the sets by ordinal, such as “A 1st and 2nd set of blood cultures.”</li>
+            <li>Added a Regimen before CRRT button to label the current order as pre-CRRT. The note distinguishes that order from the new regimen started on CRRT.</li>
+            <li>Shortened the browser tab title to CoreyMycin and established the GitHub Pages website as the starting point for future updates.</li>
+            <li>Archived the pre-release 1.36 website file before updating the version.</li>
+          </ul>
+        </div>
         <div class="changelog-entry">
           <span class="changelog-version">Version 1.36</span>
           <ul>
