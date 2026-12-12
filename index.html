@@ -11822,7 +11822,7 @@ function updateFuNote() {
     if (reloadTimingMissing) return 'Enter the reload date and time to schedule the new regimen.';
     const maintenanceDate = fmtDate(localYmdFromDate(maintenanceStart));
     const maintenanceTime = fmtTime(maintenanceStart.getHours(), maintenanceStart.getMinutes());
-    return `Give vancomycin ${reloadDose} mg IV once on ${firstDoseDate} at ${firstDoseTime} as the first dose of the new regimen. Begin vancomycin ${newDoseStr} mg IV ${intervalText} on ${maintenanceDate} at ${maintenanceTime} (dose 2).`;
+    return `Reload vancomycin ${reloadDose} mg IV once on ${firstDoseDate} at ${firstDoseTime} as the first dose of the new regimen. Begin vancomycin ${newDoseStr} mg IV ${intervalText} on ${maintenanceDate} at ${maintenanceTime}.`;
   }
 
   // Next trough - dose auto-computed as trough time + 30 min
