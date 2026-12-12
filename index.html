@@ -2002,7 +2002,23 @@
         </div>
       </div>
       <div class="sub" id="fu-first-dose-section">
-        <div class="sub-title">First Dose Date/Time</div>
+        <div class="fg" id="fu-reload-section" style="margin-bottom:8px">
+          <label>Reload Dose (mg)</label>
+          <input type="hidden" id="fu-reload-dose">
+          <div class="toggle-btn-group" id="fu-reload-dose-btn-group">
+            <button type="button" class="sel-btn active" onclick="setFuReloadDose(this,0)">None</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,500)">500</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,750)">750</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1000)">1000</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1250)">1250</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1500)">1500</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,1750)">1750</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2000)">2000</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2250)">2250</button>
+            <button type="button" class="sel-btn" onclick="setFuReloadDose(this,2500)">2500</button>
+          </div>
+        </div>
+        <div class="sub-title" id="fu-first-dose-title">First Dose Date/Time</div>
         <div style="display:grid;grid-template-columns:auto auto;gap:8px 14px;align-items:end;justify-content:start">
           <div class="fg">
             <label>Date</label>
@@ -2023,6 +2039,7 @@
             </div>
           </div>
         </div>
+        <div id="fu-reload-maint-start" aria-live="polite" style="display:none;margin-top:6px;font-size:.82em"></div>
       </div>
     </div>
   </div>
@@ -4789,6 +4806,7 @@ function resetFuDosing() {
   _fuAucResult = null;
 
   // Reset Fu New Order -> None / None
+  clearFuReloadDose();
   document.querySelectorAll('#fu-new-dose-btn-group .sel-btn').forEach(b => b.classList.remove('active'));
   const fdn = document.getElementById('fu-dose-none-btn');
   if (fdn) fdn.classList.add('active');
@@ -7373,7 +7391,7 @@ function setLevelDate(fieldId, offset) {
   }
   if (fieldId === 'maint-start-date') { refreshDrawTimes(); _updateMaintStartLevelPreview(); }
   if (fieldId === 'ld-given-date') onLDGivenDateTimeChange();
-  if (fieldId === 'fu-first-dose') { autoCalcFuNextTrough(); autoCalcFuNextPeak(); }
+  if (fieldId === 'fu-first-dose') updateFuStartLevelPreview();
   if (fieldId === 'n-trough-date') { updateInitialPrnHdUI(); updatePulseRandomLDLevelPreview(); }
   updateNote();
   if (typeof updateFuNote === 'function') updateFuNote();
@@ -7425,7 +7443,7 @@ function applyCustomDate(fieldId) {
   inp.style.display = 'none';
   if (fieldId === 'maint-start-date') { refreshDrawTimes(); _updateMaintStartLevelPreview(); }
   if (fieldId === 'ld-given-date') onLDGivenDateTimeChange();
-  if (fieldId === 'fu-first-dose') { autoCalcFuNextTrough(); autoCalcFuNextPeak(); }
+  if (fieldId === 'fu-first-dose') updateFuStartLevelPreview();
   if (fieldId === 'n-trough-date') { updateInitialPrnHdUI(); updatePulseRandomLDLevelPreview(); }
   updateNote();
   if (typeof updateFuNote === 'function') updateFuNote();
@@ -9821,7 +9839,53 @@ function hasFuChangeRegimen() {
   return !!(_fuChangeRegimenMode && sv('fu-new-dose') && sv('fu-new-interval'));
 }
 
+function clearFuReloadDose() {
+  set('fu-reload-dose', '');
+  document.querySelectorAll('#fu-reload-dose-btn-group .sel-btn').forEach((btn, index) => {
+    btn.classList.toggle('active', index === 0);
+  });
+}
+
+function getFuReloadDose() {
+  if (!_fuChangeRegimenMode || _fuPulseMode || isFuHDGoal()) return 0;
+  return Number(sv('fu-reload-dose'));
+}
+
+function setFuReloadDose(btn, dose) {
+  const wasActive = btn.classList.contains('active');
+  clearFuReloadDose();
+  if (dose && !wasActive) {
+    document.querySelector('#fu-reload-dose-btn-group .sel-btn').classList.remove('active');
+    btn.classList.add('active');
+    set('fu-reload-dose', dose);
+  }
+  updateFuNote();
+}
+
+function getFuScheduledDoseMs(n, interval) {
+  if (sv('fu-first-dose-time').replace(/\D/g, '').length < 4) return NaN;
+  const firstDoseMs = dtToMs(sv('fu-first-dose'), 'fu-first-dose-time');
+  return firstDoseMs + (n - 1) * interval * 3600000;
+}
+
+function updateFuReloadUI() {
+  const available = !_fuPulseMode && !isFuHDGoal();
+  if (!available && sv('fu-reload-dose')) clearFuReloadDose();
+  document.getElementById('fu-reload-section').style.display = available ? '' : 'none';
+  const reload = getFuReloadDose();
+  document.getElementById('fu-first-dose-title').textContent = reload
+    ? 'Reload Date/Time (Dose 1)' : 'First Dose Date/Time';
+  const start = document.getElementById('fu-reload-maint-start');
+  start.style.display = reload ? '' : 'none';
+  const interval = Number(sv('fu-new-interval'));
+  const maintenanceStart = new Date(getFuScheduledDoseMs(2, interval));
+  start.textContent = reload && hasFuChangeRegimen() && interval > 0 && !isNaN(maintenanceStart)
+    ? `Maintenance starts (dose 2) on ${fmtDate(localYmdFromDate(maintenanceStart))} at ${fmtTime(maintenanceStart.getHours(), maintenanceStart.getMinutes())}.`
+    : 'Select a maintenance dose and interval and enter the reload date and time.';
+}
+
 function updateFuChangeRegimenUI() {
+  updateFuReloadUI();
   const btn = document.getElementById('fu-change-regimen-btn');
   if (btn) {
     btn.classList.toggle('active', _fuChangeRegimenMode);
@@ -9928,6 +9992,7 @@ function setFuInterval(btn, val) {
 
 function resetFuNewOrderToContinuation(preserveChangeMode) {
   if (!preserveChangeMode) _fuChangeRegimenMode = false;
+  clearFuReloadDose();
   _fuPulseMode = false;
   _fuPulseReasonMode = 'clearance';
   const pulseBtn = document.getElementById('fu-pulse-btn');
@@ -10221,10 +10286,8 @@ function autoCalcFuNextTrough(nthDoseOverride) {
     return;
   }
   _fuNextTroughManualOverride = false;
-  const { hr: sH, min: sM } = parseTime4('fu-first-dose-time');
-  const startMs = new Date(startDate + 'T' + String(sH).padStart(2, '0') + ':' + String(sM).padStart(2, '0') + ':00').getTime();
-  const offsetHours = (nthDose - 1) * interval - 0.5;
-  const d = new Date(startMs + offsetHours * 3600000);
+  const doseMs = getFuScheduledDoseMs(nthDose, interval);
+  const d = new Date(doseMs - 30 * 60000);
   const dmo = String(d.getMonth() + 1).padStart(2, '0');
   const ddd = String(d.getDate()).padStart(2, '0');
   const dateStr = d.getFullYear() + '-' + dmo + '-' + ddd;
@@ -10377,10 +10440,9 @@ function autoCalcFuNextPeak(nthDoseOverride) {
     return;
   }
   _fuNextPeakManualOverride = false;
-  const { hr: sH, min: sM } = parseTime4('fu-first-dose-time');
-  const startMs = new Date(startDate + 'T' + String(sH).padStart(2, '0') + ':' + String(sM).padStart(2, '0') + ':00').getTime();
-  const offsetHours = ((nthDose - 1) * interval) + getLevelTimingInfTime(dose) + 1;
-  const d = new Date(startMs + offsetHours * 3600000);
+  const doseMs = getFuScheduledDoseMs(nthDose, interval);
+  const drawDelay = getLevelTimingInfTime(dose) + 1;
+  const d = new Date(doseMs + drawDelay * 3600000);
   const dmo = String(d.getMonth() + 1).padStart(2, '0');
   const ddd = String(d.getDate()).padStart(2, '0');
   const dateStr = d.getFullYear() + '-' + dmo + '-' + ddd;
@@ -11746,6 +11808,18 @@ function updateFuNote() {
   const firstDoseDate = fmtDate(sv('fu-first-dose'));
   const {hr: fd1Hr, min: fd1Min} = parseTime4('fu-first-dose-time');
   const firstDoseTime = fmtTime(fd1Hr, fd1Min);
+  const reloadDose = getFuReloadDose();
+  const maintenanceStart = new Date(getFuScheduledDoseMs(2, Number(newInterval)));
+  const reloadTimingMissing = reloadDose > 0 && isNaN(maintenanceStart);
+  function fuChangedRegimenPlan(intervalText, action = 'Change vancomycin dose to') {
+    if (!reloadDose) {
+      return `${action} ${newDoseStr} mg IV ${intervalText}, first dose due ${firstDoseDate} at ${firstDoseTime}.`;
+    }
+    if (reloadTimingMissing) return 'Enter the reload date and time to schedule the new regimen.';
+    const maintenanceDate = fmtDate(localYmdFromDate(maintenanceStart));
+    const maintenanceTime = fmtTime(maintenanceStart.getHours(), maintenanceStart.getMinutes());
+    return `Give vancomycin ${reloadDose} mg IV once on ${firstDoseDate} at ${firstDoseTime} as the first dose of the new regimen. Begin vancomycin ${newDoseStr} mg IV ${intervalText} on ${maintenanceDate} at ${maintenanceTime} (dose 2).`;
+  }
 
   // Next trough - dose auto-computed as trough time + 30 min
   const nextTroughDate = fmtDate(sv('fu-next-trough'));
@@ -11759,13 +11833,10 @@ function updateFuNote() {
   const fuNoMoreLevelPlan = 'No vancomycin levels will be ordered unless therapy is extended.';
   function fuDoseReference(n, fallbackTime, intervalHours) {
     const label = ordinalLabel(n);
-    if (hasNewOrder && sv('fu-first-dose')) {
-      const tau = parseFloat(intervalHours);
-      const firstMs = new Date(sv('fu-first-dose') + 'T' + String(fd1Hr).padStart(2, '0') + ':' + String(fd1Min).padStart(2, '0') + ':00').getTime();
-      if (!isNaN(tau) && tau > 0 && !isNaN(firstMs) && !isNaN(n)) {
-        const due = new Date(firstMs + (n - 1) * tau * 3600000);
-        return `${label} dose due at ${fmtTime(due.getHours(), due.getMinutes())}`;
-      }
+    const tau = parseFloat(intervalHours);
+    if (hasNewOrder && tau > 0) {
+      const due = new Date(getFuScheduledDoseMs(n, tau));
+      if (!isNaN(due)) return `${label} dose due at ${fmtTime(due.getHours(), due.getMinutes())}`;
     }
     return `${label} dose due at ${fallbackTime}`;
   }
@@ -11846,6 +11917,8 @@ function updateFuNote() {
     aucNote += `Other nephrotoxic drugs ordered? ${fuNephroStr || '__________'}\n`;
     if (_fuTherapyEnding) {
       aucNote += `Date/Time Next Level Due: none indicated, therapy ending\n`;
+    } else if (hasNewOrder && reloadTimingMissing) {
+      aucNote += `Date/Time Next Level Due: pending reload date and time\n`;
     } else if (hasNewOrder || _fuAucPeakInaccurate) {
       aucNote += `Date/Time Next Peak Due: ${nextPeakDate} at ${nextPeakTime}\n`;
       aucNote += `Date/Time Next Trough Due: ${nextTroughDate} at ${nextTroughTime}\n`;
@@ -11881,10 +11954,10 @@ function updateFuNote() {
         else aucNote += `1. Continue vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_fuPulseReasonMode)}.${pulseRenalStabilityPlanSentence(_fuPulseReasonMode)} Random level order for ${nextTroughDate} at ${nextTroughTime}. Redose when level is < 20 mcg/mL.\n`;
       }
     } else if (isChange) {
-      aucNote += `1. Change vancomycin dose to ${newDoseStr} mg IV q ${newIntervalStr} hours, first dose due ${firstDoseDate} at ${firstDoseTime}\n`;
+      aucNote += `1. ${fuChangedRegimenPlan(`q ${newIntervalStr} hours`)}\n`;
       if (_fuTherapyEnding) {
         aucNote += `2. ${fuNoMoreLevelPlan}\n`;
-      } else {
+      } else if (!reloadTimingMissing) {
         aucNote += `2. A vancomycin peak has been ordered for ${nextPeakDate} at ${nextPeakTime}, 1 hour after the end of the infusion of the ${fuPeakDoseRef}\n`;
         aucNote += `3. A vancomycin trough has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
       }
@@ -11920,6 +11993,7 @@ function updateFuNote() {
   note += `Contrast? ${fuContrastStr}\n`;
   note += `Other nephrotoxic drugs ordered? ${fuNephroStr}\n`;
   if (_fuTherapyEnding) note += `Date/Time Next Level Due: none indicated, therapy ending\n`;
+  else if (hasNewOrder && reloadTimingMissing) note += `Date/Time Next Level Due: pending reload date and time\n`;
   else if (_sstPulseMode || isHD) note += `Date/Time Next Random Due: ${nextTroughDate} at ${nextTroughTime}\n`;
   else if (isCRRT && (!isPriorRegimen || isChange)) note += `Date/Time Next Trough Due: ${nextTroughDate} at ${nextTroughTime}\n`;
   note += isHD ? `Estimated pharmacokinetic parameters are: HD\n`
@@ -11994,14 +12068,14 @@ function updateFuNote() {
       else note += `2. ${fuRandomOrderPhrase}\n`;
     }
   } else if (isPriorRegimen) {
-    if (isChange) note += `1. Start vancomycin ${newDoseStr} mg IV q12h, first dose due ${firstDoseDate} at ${firstDoseTime}.\n`;
+    if (isChange) note += `1. ${fuChangedRegimenPlan('q12h', 'Start vancomycin')}\n`;
     if (_fuTherapyEnding) note += `${isChange ? 2 : 1}. ${fuNoMoreLevelPlan}\n`;
-    else if (isChange) note += `2. A vancomycin trough level has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
+    else if (isChange && !reloadTimingMissing) note += `2. A vancomycin trough level has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
   } else if (isCRRT) {
-    if (isChange) note += `1. Change vancomycin dose to ${newDoseStr} mg IV q12h, first dose due ${firstDoseDate} at ${firstDoseTime}.\n`;
+    if (isChange) note += `1. ${fuChangedRegimenPlan('q12h')}\n`;
     else note += `1. Continue current vancomycin dose of ${currDoseStr} mg IV q12h.\n`;
     if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
-    else note += `2. A vancomycin trough level has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
+    else if (!reloadTimingMissing) note += `2. A vancomycin trough level has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
   } else if (_fuPulseMode) {
     const hasFuDose = newDose && newDose !== '__________';
     if (hasFuDose) {
@@ -12012,9 +12086,9 @@ function updateFuNote() {
       else note += `1. Continue vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_fuPulseReasonMode)}.${pulseRenalStabilityPlanSentence(_fuPulseReasonMode)} Random level order for ${nextTroughDate} at ${nextTroughTime}. Redose when level is < ${fuGoalUpperBound} mcg/mL.\n`;
     }
   } else if (isChange) {
-    note += `1. Change vancomycin dose to ${newDoseStr} mg IV q ${newIntervalStr} hours, first dose due ${firstDoseDate} at ${firstDoseTime}.\n`;
+    note += `1. ${fuChangedRegimenPlan(`q ${newIntervalStr} hours`)}\n`;
     if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
-    else note += `2. A vancomycin trough has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
+    else if (!reloadTimingMissing) note += `2. A vancomycin trough has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
   } else if (_sstPulseMode) {
     note += `1. Continue vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_sstPulseReasonMode)}.${pulseRenalStabilityPlanSentence(_sstPulseReasonMode)}\n`;
     if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
