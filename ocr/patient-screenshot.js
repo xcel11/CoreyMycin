@@ -53,8 +53,6 @@ const screenshotReview = document.getElementById('patient-screenshot-review');
 const screenshotValues = document.getElementById('patient-screenshot-values');
 const screenshotApply = document.getElementById('patient-screenshot-apply');
 const screenshotStops = document.querySelectorAll('[data-screenshot-stop]');
-const keepScreenshotShare = location.hostname === '127.0.0.1';
-document.getElementById('patient-screenshot-local-instructions').hidden = !keepScreenshotShare;
 let screenshotShare = null;
 let screenshotJob = null;
 let screenshotCaptureJob = null;
@@ -146,7 +144,7 @@ async function capturePatientScreenshot() {
     if (screenshotCaptureJob !== job) return;
     if (!image) throw new Error('No screenshot image');
 
-    if (keepScreenshotShare && stream && track.readyState === 'live') {
+    if (stream && track.readyState === 'live') {
       const share = { stream, video };
       screenshotShare = share;
       stream = null;
