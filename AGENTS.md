@@ -20,13 +20,15 @@ Read `DEVELOPMENT_CONTEXT.md` before changing the application. It records the de
 
 ## Version Updates
 
-- Only bump the version when Corey requests a version update.
-- Before any version-update edits, copy the active HTML into `old version/` with a timestamped backup name.
-- Increment the version by .01, update the visible badge and changelog, and rename the active HTML to match. Update the current file reference in these instructions and README.
-- Review all work since the previous release when writing the changelog. Include all features and fixes. Current and history views use summaries with a Details link for the complete changes.
-- On version updates, mirror the Desktop CoreyMycin folder to the OneDrive CoreyMycin folder when those local paths are available.
-- On version updates, send the current HTML through Gmail to corey.diamond@hcahealthcare.com and eduardo.perez@hcahealthcare.com in the existing CoreyMycin Updates email thread using reply. Use connected Gmail tools when available. Do not claim delivery or mirroring if those services or paths are unavailable in a cloud task.
-- Do not assume GitHub updates automatically update the desktop or OneDrive copy.
+When Corey says **update version**, carry out the release from start to finish. Ordinary code changes keep the current version.
+
+1. Check the active HTML version, the GitHub release history, and the work intended for this release. Preserve unrelated edits. Review every feature and fix since the last release, including the pending entries below.
+2. Increment the version by .01 (for example, 1.36 to 1.37). Rename the active HTML, update its visible badge and changelog, and update active application references in this file, README, and the development context. Keep the changelog's current and history summaries with Details links.
+3. Verify that the filename, badge, and changelog agree. Parse all inline scripts and run the checks relevant to the included changes. Clear the pending entries below once they are in the changelog and update its version heading.
+4. Commit the release changes and push through the repository's normal branch and merge process. Publish a GitHub Release in the private `xcel11/CoreyMycin` repository with the matching `v<version>` tag on the verified release commit, the user-facing changelog, and the versioned HTML as a downloadable asset. If a tag or release already exists, check its commit and asset before continuing. Preserve existing tags and releases.
+5. Verify the published tag and asset, then report the version and release link. Report any blocked publishing step and the local commit if only the local steps succeeded.
+
+Git history and GitHub Releases replace the timestamped local backup, OneDrive mirroring, and Gmail distribution steps.
 
 ## Changes Since Version 1.36
 
@@ -36,3 +38,4 @@ Include these in the next requested version update, together with subsequent cha
 - Follow-Up culture button order aligned with Initial Dosing.
 - Duplicate culture notes use ordinal set wording, such as "A 1st and 2nd set of blood cultures".
 - Private GitHub source repository and cloud development instructions added.
+- CRRT Follow-Up can record the pre-CRRT vancomycin dose and interval and include the prior regimen in the Assessment.

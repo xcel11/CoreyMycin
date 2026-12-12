@@ -11,12 +11,10 @@ This is a curated handoff from the development conversation, not a verbatim tran
 - Private repository: `https://github.com/xcel11/CoreyMycin`, default branch `main`.
 - Current imported application: `CoreyMycin_v1.36.html`, with inline CSS and JavaScript. No framework, package dependencies, backend, or build step is required.
 - Desktop source folder: `C:\Users\Corey\Desktop\CoreyMycin`.
-- Desktop backups: `C:\Users\Corey\Desktop\CoreyMycin\old version`.
-- OneDrive mirror: `C:\Users\Corey\OneDrive\CoreyMycin`.
 - The original desktop chat's working directory is `C:\Users\Corey\Documents\New project`; this is not the actual application folder.
 - The initial cloud import included the active HTML and project documentation. Historical HTML backups, mockups, downloaded reference archives, browser preferences, and the full conversation were not imported.
 - Browser local storage holds preferences/history; committing source does not transfer these values to another device.
-- Cloud workspaces, GitHub, Desktop, and OneDrive are separate copies. Preserve uncommitted changes when updating a checkout. Commit and push completed cloud work; do not claim that a desktop mirror, email, or published environment was updated without verifying that action.
+- Cloud workspaces, GitHub, and existing desktop copies are separate. Preserve uncommitted changes when updating a checkout. Follow the release steps in `AGENTS.md` when Corey requests a version update.
 
 ## Interface And Shared Patient Data
 
@@ -97,4 +95,4 @@ This is a curated handoff from the development conversation, not a verbatim tran
 - Time math total is hours and can populate the Clow calculator. Its solved field is yellow, read-only, and does not show an insertion cursor. IV bolus does not require Ke. IV infusion tooltip: "Accounts for drug elimination while the dose is infusing."
 - For timing changes, test default population, repeated selections, manual overrides, and midnight rollover. For shared UI changes, test tab switching and clear/test reset behavior.
 - For note changes, execute production note helpers and inspect actual text, including mixed duplicate culture statuses, no duplicates, missing data, and relevant goal branches. Passing JavaScript syntax alone does not establish functional correctness.
-- No active clinical calculation change is requested by this handoff. No version bump or email is triggered by maintaining these documents.
+- No active clinical calculation change is requested by this handoff. Maintaining these documents does not trigger a release.

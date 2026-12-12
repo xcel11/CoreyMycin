@@ -15,6 +15,6 @@ Repository: https://github.com/xcel11/CoreyMycin (private).
 
 Create a Codex Cloud environment using this repository and publish it. No secrets or application dependencies are required for the standalone HTML. Use synthetic patient values for development and testing.
 
-Cloud changes must be committed and pushed to GitHub to be available to other tasks and computers. A desktop folder and a cloud workspace do not synchronize automatically. Desktop backups, OneDrive mirroring, and Gmail delivery require access to those services and are separate from the cloud source repository.
+Cloud changes must be committed and pushed to GitHub to be available to other tasks and computers. When Corey says **update version**, follow the release procedure in `AGENTS.md`. Download the versioned HTML from GitHub Releases using an account with access to the private repository.
 
 Read `AGENTS.md` and `DEVELOPMENT_CONTEXT.md` before making changes. The latter contains the development handoff, workflow requirements, prior regression concerns, and which local materials were not imported.
