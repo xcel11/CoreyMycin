@@ -1848,8 +1848,8 @@
             <div class="rg" id="sst-pk-results" style="margin-top:8px"></div>
           </div>
 
-          <div class="sub" id="fu-pre-crrt-regimen" hidden>
-            <div class="sub-title">Regimen before CRRT</div>
+          <details class="sub" id="fu-pre-crrt-regimen" hidden>
+            <summary class="sub-title" style="cursor:pointer">Regimen before CRRT</summary>
             <div class="fg" style="flex-basis:100%">
               <label id="fu-pre-crrt-dose-label">Dose (mg)</label>
               <input type="hidden" id="fu-pre-crrt-dose">
@@ -1876,7 +1876,7 @@
                 <button type="button" class="sel-btn" data-value="24" aria-pressed="false" onclick="selectFuPreCrrtRegimen('fu-pre-crrt-interval', this); updateFuNote()">24h</button>
               </div>
             </div>
-          </div>
+          </details>
         </div>
 
         <!-- RIGHT: Timing -->
@@ -4767,6 +4767,7 @@ function resetInitialDosing() {
 // TROUGH F/U - CLEAR & TEST
 // =====================================================
 function resetFuDosing() {
+  document.getElementById('fu-pre-crrt-regimen').open = false;
   selectFuPreCrrtRegimen('fu-pre-crrt-dose');
   selectFuPreCrrtRegimen('fu-pre-crrt-interval');
   // Clear Fu patient fields
