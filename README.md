@@ -11,12 +11,12 @@ The application stores preferences and history in the browser's local storage. T
 
 ## Codex Cloud
 
-Repository: https://github.com/xcel11/CoreyMycin (private).
+Repository: https://github.com/xcel11/CoreyMycin.
 
 Create a Codex Cloud environment using this repository and publish it. No secrets or application dependencies are required for the standalone HTML. Use synthetic patient values for development and testing.
 
-Cloud changes must be committed and pushed to GitHub to be available to other tasks and computers. When Corey says **update version**, follow the release procedure in `AGENTS.md`. Download the versioned HTML from GitHub Releases using an account with access to the private repository.
+Cloud changes must be committed and pushed to GitHub to be available to other tasks and computers. When Corey says **update version**, follow the release procedure in `AGENTS.md`. Download the versioned HTML from GitHub Releases.
 
-To use the latest deployed version in a browser, open https://coreymycin.lasthost5.chatgpt.site. The website requires no sign-in and is updated as part of the version release routine.
+To use the latest deployed version in a browser, open https://xcel11.github.io/CoreyMycin/. The site requires no sign-in. The release routine updates GitHub Pages and the existing copy at https://coreymycin.lasthost5.chatgpt.site.
 
 Read `AGENTS.md` and `DEVELOPMENT_CONTEXT.md` before making changes. The latter contains the development handoff, workflow requirements, prior regression concerns, and which local materials were not imported.

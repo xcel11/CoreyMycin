@@ -8,7 +8,7 @@ This is a curated handoff from the development conversation, not a verbatim tran
 
 ## Source And Working Locations
 
-- Private repository: `https://github.com/xcel11/CoreyMycin`, default branch `main`.
+- GitHub repository: `https://github.com/xcel11/CoreyMycin`, default branch `main`.
 - Current imported application: `CoreyMycin_v1.36.html`, with inline CSS and JavaScript. No framework, package dependencies, backend, or build step is required.
 - Desktop source folder: `C:\Users\Corey\Desktop\CoreyMycin`.
 - The original desktop chat's working directory is `C:\Users\Corey\Documents\New project`; this is not the actual application folder.
