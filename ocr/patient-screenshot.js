@@ -47,18 +47,98 @@ function parsePatientScreenshot(text) {
 const screenshotDialog = document.getElementById('patient-screenshot-dialog');
 const screenshotFile = document.getElementById('patient-screenshot-file');
 const screenshotChoose = document.getElementById('patient-screenshot-choose');
+const screenshotCapture = document.getElementById('patient-screenshot-capture');
 const screenshotStatus = document.getElementById('patient-screenshot-status');
 const screenshotReview = document.getElementById('patient-screenshot-review');
 const screenshotValues = document.getElementById('patient-screenshot-values');
 const screenshotApply = document.getElementById('patient-screenshot-apply');
 let screenshotJob = null;
+let screenshotCaptureJob = null;
 let screenshotResult = {};
 let screenshotEngine;
 
 function openPatientScreenshotImport() {
   screenshotStatus.textContent = '';
   screenshotDialog.showModal();
-  screenshotChoose.focus();
+  capturePatientScreenshot();
+}
+
+function resetScreenshotReview() {
+  screenshotReview.hidden = true;
+  screenshotApply.disabled = true;
+  screenshotValues.replaceChildren();
+  screenshotResult = {};
+}
+
+function setScreenshotBusy(busy) {
+  screenshotChoose.disabled = busy;
+  screenshotCapture.disabled = busy;
+}
+
+async function capturePatientScreenshot() {
+  if (!screenshotDialog.open || screenshotJob || screenshotCaptureJob) return;
+  resetScreenshotReview();
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    screenshotStatus.textContent = 'Screen capture is unavailable in this browser. Paste a screenshot or choose an image.';
+    screenshotChoose.focus();
+    return;
+  }
+
+  const job = {};
+  screenshotCaptureJob = job;
+  setScreenshotBusy(true);
+  screenshotStatus.textContent = 'Choose a tab, window, or screen in the browser picker.';
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  const canvas = document.createElement('canvas');
+  let stream, timeout;
+  let captured = false;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: false,
+      selfBrowserSurface: 'exclude',
+      surfaceSwitching: 'exclude'
+    });
+    if (screenshotCaptureJob !== job) return;
+    job.stream = stream;
+    screenshotStatus.textContent = 'Capturing a screenshot…';
+    video.srcObject = stream;
+    await Promise.race([
+      video.play(),
+      new Promise((_, reject) => {
+        job.cancel = reject;
+        timeout = setTimeout(() => reject(new Error('Capture timed out')), 5000);
+      })
+    ]);
+    if (!video.videoWidth || !video.videoHeight) throw new Error('No video frame');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    captured = true;
+  } catch (error) {
+    if (screenshotCaptureJob === job) {
+      screenshotStatus.textContent = error.name === 'NotAllowedError'
+        ? 'Capture canceled or blocked. Capture again, paste a screenshot, or choose an image.'
+        : 'Could not capture the selected source. Try again or paste a screenshot.';
+    }
+  } finally {
+    clearTimeout(timeout);
+    stream?.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+  }
+  if (screenshotCaptureJob !== job) return;
+
+  // Encode the frame after sharing has ended.
+  const image = captured
+    ? await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+    : null;
+  if (screenshotCaptureJob !== job) return;
+  screenshotCaptureJob = null;
+  setScreenshotBusy(false);
+  if (image) readPatientScreenshot(image);
+  else if (captured) screenshotStatus.textContent = 'Could not prepare the screenshot for OCR. Try again or paste an image.';
 }
 
 function showScreenshotReview(result) {
@@ -99,10 +179,8 @@ function loadScreenshotEngine() {
 }
 
 async function readPatientScreenshot(image) {
-  if (!screenshotDialog.open || screenshotJob) return;
-  screenshotReview.hidden = true;
-  screenshotValues.replaceChildren();
-  screenshotResult = {};
+  if (!screenshotDialog.open || screenshotJob || screenshotCaptureJob) return;
+  resetScreenshotReview();
   if (!/^image\/(?:png|jpeg|webp|bmp)$/.test(image.type) || image.size > 20 * 1024 * 1024) {
     screenshotStatus.textContent = 'Choose a PNG, JPEG, WebP, or BMP image up to 20 MB.';
     return;
@@ -110,7 +188,7 @@ async function readPatientScreenshot(image) {
 
   const job = { worker: null };
   screenshotJob = job;
-  screenshotChoose.disabled = true;
+  setScreenshotBusy(true);
   screenshotStatus.textContent = 'Reading screenshot\u2026';
   let timeout;
   try {
@@ -148,12 +226,13 @@ async function readPatientScreenshot(image) {
     clearTimeout(timeout);
     if (screenshotJob === job) {
       screenshotJob = null;
-      screenshotChoose.disabled = false;
+      setScreenshotBusy(false);
       await job.worker?.terminate();
     }
   }
 }
 
+screenshotCapture.addEventListener('click', capturePatientScreenshot);
 screenshotChoose.addEventListener('click', () => screenshotFile.click());
 screenshotFile.addEventListener('change', () => {
   const [file] = screenshotFile.files;
@@ -174,11 +253,11 @@ screenshotDialog.addEventListener('close', () => {
   screenshotJob?.cancel?.(new Error('Import closed'));
   screenshotJob?.worker?.terminate();
   screenshotJob = null;
-  screenshotChoose.disabled = false;
-  screenshotReview.hidden = true;
-  screenshotApply.disabled = true;
-  screenshotValues.replaceChildren();
-  screenshotResult = {};
+  screenshotCaptureJob?.cancel?.(new Error('Import closed'));
+  screenshotCaptureJob?.stream?.getTracks().forEach(track => track.stop());
+  screenshotCaptureJob = null;
+  setScreenshotBusy(false);
+  resetScreenshotReview();
 });
 screenshotApply.addEventListener('click', () => {
   const selected = [...screenshotValues.querySelectorAll('input:checked')].map(input => input.value);

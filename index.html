@@ -976,7 +976,7 @@
         <span id="patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
-        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Paste Screenshot</button>
+        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Capture Screenshot</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
       </div>
@@ -1748,7 +1748,7 @@
         <span id="fu-patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
-        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Paste Screenshot</button>
+        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Capture Screenshot</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillFuTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
       </div>
@@ -12593,7 +12593,8 @@ refreshAllDateButtonLabels();
     <button type="button" class="changelog-close" id="patient-screenshot-close" aria-label="Close screenshot import">&times;</button>
   </div>
   <div class="changelog-body">
-    <p>Paste a cropped screenshot of the current patient’s measurements, or choose an image. Review each value against the chart before applying it.</p>
+    <p>Choose the tab, window, or screen showing the measurements. You can also paste a cropped screenshot or choose an image. Review each value against the chart before applying it.</p>
+    <button type="button" class="btn btn-gray" id="patient-screenshot-capture">Capture Again</button>
     <input type="file" id="patient-screenshot-file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
     <button type="button" class="btn btn-gray" id="patient-screenshot-choose">Choose Image</button>
     <p id="patient-screenshot-status" role="status" style="margin-top:10px"></p>
