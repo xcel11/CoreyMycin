@@ -261,6 +261,8 @@
     padding: 4px 9px; font-size: .92em; font-weight: 600; color: var(--blue);
     min-height: 28px; min-width: 80px; display: flex; align-items: center;
   }
+  #fu-reference-auc-btn { cursor: pointer; }
+  #fu-reference-auc-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
   .rv.warn { background: #fef9e7; border-color: #f9ca24; color: #856404; }
   .rv.danger { background: #fdecea; border-color: #e74c3c; color: var(--red); }
   .rv.ok { background: #d5f5e3; border-color: #a9dfbf; color: var(--green); }
@@ -3210,6 +3212,7 @@ function clearFuGoalSelection() {
   if (goal) goal.value = '';
   _fuGoalTransition = null;
   _fuAddPeak = false;
+  _fuIncludeReferenceAuc = false;
   _fuAucPeakInaccurate = false;
   _fuAucPeakFallbackReason = '';
   clearFuGoalTransitionButtons();
@@ -4818,6 +4821,7 @@ function resetInitialDosing() {
 // =====================================================
 function resetFuDosing() {
   _fuAddPeak = false;
+  _fuIncludeReferenceAuc = false;
   _fuPreCrrtRegimen = false;
   // Clear Fu patient fields
   ['fu-age','fu-scr','fu-height','fu-weight'].forEach(id => set(id, ''));
@@ -10847,6 +10851,7 @@ function autoCalcSSTLevelDraw() {
 let _sstResult = null;
 let _fuAucResult = null;
 let _fuAddPeak = false;
+let _fuIncludeReferenceAuc = false;
 
 function canFuAddPeak() {
   const goal = sv('fu-goal-val');
@@ -10860,9 +10865,17 @@ function usesFuTwoPointTrough() {
 function toggleFuAddPeak() {
   if (!canFuAddPeak()) return;
   _fuAddPeak = !_fuAddPeak;
+  if (!_fuAddPeak) _fuIncludeReferenceAuc = false;
   if (_fuAddPeak && !sv('fu-auc-peak-date')) setLevelDateSilent('fu-auc-peak-date', 0);
   updateFuNote();
 }
+function toggleFuReferenceAuc() {
+  if (!usesFuTwoPointTrough() || !Number.isFinite(_sstResult?.referenceAuc24)) return;
+  _fuIncludeReferenceAuc = !_fuIncludeReferenceAuc;
+  updateFuNote();
+  document.getElementById('fu-reference-auc-btn')?.focus({preventScroll: true});
+}
+
 let _fuAucPeakInaccurate = false;
 let _fuAucPeakFallbackReason = '';
 
@@ -10881,7 +10894,10 @@ function updateFuGoalMode() {
   const isCRRT = fuGoal === 'trough-15-25-crrt';
   const hasNewOrder = hasFuChangeRegimen();
   const allowAddPeak = canFuAddPeak();
-  if (!allowAddPeak) _fuAddPeak = false;
+  if (!allowAddPeak) {
+    _fuAddPeak = false;
+    _fuIncludeReferenceAuc = false;
+  }
   const addPeakButton = document.getElementById('fu-add-peak-btn');
   addPeakButton.style.display = allowAddPeak ? '' : 'none';
   addPeakButton.classList.toggle('active', _fuAddPeak);
@@ -11167,8 +11183,17 @@ function calcFuAucAuto(forTrough = false) {
     ri('Vd', fmt(Vd, 1), 'L');
   const troughResult = ri('Extrapolated Trough', fmt(troughExt), 'mcg/mL');
   if (forTrough) {
-    _sstResult = { ...result, method: 'two-point', effVd: Vd, effCLv: clv };
-    resultsEl.innerHTML = pkResults + troughResult;
+    const referenceAuc24 = calcAUC24(dose, tau, clv);
+    _sstResult = { ...result, method: 'two-point', effVd: Vd, effCLv: clv, referenceAuc24 };
+    const referenceBox = `<div class="ri">
+      <label id="fu-reference-auc-label">Reference AUC<sub>24</sub></label>
+      <button type="button" id="fu-reference-auc-btn" class="rv${_fuIncludeReferenceAuc ? ' active' : ''}"
+        aria-pressed="${_fuIncludeReferenceAuc}" aria-describedby="fu-reference-auc-label"
+        title="Include reference AUC in the assessment" onclick="toggleFuReferenceAuc()">
+        ${fmt(referenceAuc24)}<span style="font-size:.72em;margin-left:3px;opacity:.7">mg·hr/L</span>
+      </button>
+    </div>`;
+    resultsEl.innerHTML = pkResults + troughResult + referenceBox;
   } else {
     const auc24 = calcAUC24(dose, tau, clv);
     const aucCls = auc24 < 400 ? 'danger' : auc24 > 600 ? 'warn' : 'ok';
@@ -12168,9 +12193,15 @@ function updateFuNote() {
     const measuredTroughTiming = hasTroughTime && troughMeasuredDate ? ` at ${troughTime} on ${fmtDate(troughMeasuredDate)}` : '';
     if (peak > 0) note += `Measured peak = ${fmt(peak, 1)} mcg/mL${peakTiming}. `;
     if (sstLevelRaw > 0) note += `Measured trough = ${troughValStr} mcg/mL${measuredTroughTiming}. `;
-    note += _sstResult
-      ? `Estimated true trough = ${fmt(_sstResult.troughExt, 1)} mcg/mL using two-point pharmacokinetic estimation.\n\n`
-      : 'Two-point estimation is pending valid peak and trough levels and timing.\n\n';
+    if (_sstResult) {
+      note += `Estimated true trough = ${fmt(_sstResult.troughExt, 1)} mcg/mL using two-point pharmacokinetic estimation.`;
+      if (_fuIncludeReferenceAuc && Number.isFinite(_sstResult.referenceAuc24)) {
+        note += ` Estimated vancomycin AUC24 = ${fmt(_sstResult.referenceAuc24)} mg·hr/L for reference.`;
+      }
+      note += '\n\n';
+    } else {
+      note += 'Two-point estimation is pending valid peak and trough levels and timing.\n\n';
+    }
   } else if (!isPriorRegimen) note += `${troughAssessmentText}\n\n`;
 
   // Plan
