@@ -957,7 +957,7 @@
       <button type="button" data-tab-target="tab-special" onclick="switchTab('tab-special')">Special Populations</button>
     </div>
   </div>
-  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.37</button>
+  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.38</button>
 </div>
 
 <!-- ========================================================
@@ -5409,6 +5409,11 @@ function showChangelogTab(tab) {
 }
 
 const CHANGELOG_SUMMARIES = {
+  '1.38': [
+    'Added browser-based patient data import for MEDITECH screenshots.',
+    'Added a manual q36h dosing interval and a Throat culture option.',
+    'Added two-point estimation and optional reference AUC for Follow-Up trough goals.'
+  ],
   '1.37': [
     'Added a one-time reload dose when changing a Follow-Up regimen.',
     'Added cm / kg and in / lb defaults for patient height and weight.',
@@ -12771,22 +12776,33 @@ refreshAllDateButtonLabels();
     </div>
     <div class="changelog-body">
       <div class="changelog-section active" data-section="current">
-        <span class="changelog-version">Version 1.37</span>
+        <span class="changelog-version">Version 1.38</span>
         <p>Changes added in this version:</p>
         <ul>
-          <li>Added a collapsed Reload Dose section at the top of Follow-Up New Order. The heading shows the selected amount when collapsed.</li>
-          <li>Counted the reload as the first dose of the new regimen, with maintenance beginning one interval later. Trough and AUC peak and trough timing follow the dose sequence.</li>
-          <li>Updated the Follow-Up plan to say “Reload vancomycin” and show the maintenance start without a dose-number parenthetical.</li>
-          <li>Added side-by-side cm / kg and in / lb buttons in Settings. The saved preference applies to new entries in Initial Dosing and Follow-Up, and entered measurements keep their current units.</li>
-          <li>Made Enter select the highlighted culture result immediately, including when there is just one match. Free-text entries still work when no suggestion is shown.</li>
-          <li>Moved culture add badges to the upper right, removed their drop shadow, and aligned the Follow-Up culture button order with Initial Dosing.</li>
-          <li>Updated repeat-culture note wording to identify the sets by ordinal, such as “A 1st and 2nd set of blood cultures.”</li>
-          <li>Added a Regimen before CRRT button to label the current order as pre-CRRT. The note distinguishes that order from the new regimen started on CRRT.</li>
-          <li>Shortened the browser tab title to CoreyMycin and established the GitHub Pages website as the starting point for future updates.</li>
-          <li>Archived the pre-release 1.36 website file before updating the version.</li>
+          <li>Added an Import button in the Patient Data section of Initial Dosing and Follow-Up. Capture a shared tab or window, paste a screenshot, or choose an image.</li>
+          <li>Reuse the shared tab or window for later captures until Stop Sharing is clicked. OCR runs in the browser, and extracted values are reviewed before they fill the patient fields.</li>
+          <li>Recognizes both the My Widget sidebar and Patient View layouts in MEDITECH. Reads compact height and weight fields, sex from the header, and SCr with the collection date when visible. Conflicting SCr results are left for manual entry.</li>
+          <li>Added a manual 36-hour maintenance interval in Initial Dosing and for the current and new regimens in Follow-Up.</li>
+          <li>Added Throat next to Sputum in both culture menus. It supports pending, no growth to date, entered results, and repeat cultures.</li>
+          <li>Added Add peak beside Level Draw Date for the Follow-Up 10–15 and 15–20 trough goals. Enter the measured peak above the measured trough to estimate pharmacokinetics and the true trough from two levels.</li>
+          <li>Kept future Level Draw Times in the trough workflow focused on the next trough.</li>
+          <li>Added a Reference AUC24 result to the two-point PK results. Select the box to include the estimate in the assessment while keeping the trough goal.</li>
         </ul>
       </div>
       <div class="changelog-section" data-section="history">
+        <div class="changelog-entry">
+          <span class="changelog-version">Version 1.38</span>
+          <ul>
+            <li>Added an Import button in the Patient Data section of Initial Dosing and Follow-Up. Capture a shared tab or window, paste a screenshot, or choose an image.</li>
+            <li>Reuse the shared tab or window for later captures until Stop Sharing is clicked. OCR runs in the browser, and extracted values are reviewed before they fill the patient fields.</li>
+            <li>Recognizes both the My Widget sidebar and Patient View layouts in MEDITECH. Reads compact height and weight fields, sex from the header, and SCr with the collection date when visible. Conflicting SCr results are left for manual entry.</li>
+            <li>Added a manual 36-hour maintenance interval in Initial Dosing and for the current and new regimens in Follow-Up.</li>
+            <li>Added Throat next to Sputum in both culture menus. It supports pending, no growth to date, entered results, and repeat cultures.</li>
+            <li>Added Add peak beside Level Draw Date for the Follow-Up 10–15 and 15–20 trough goals. Enter the measured peak above the measured trough to estimate pharmacokinetics and the true trough from two levels.</li>
+            <li>Kept future Level Draw Times in the trough workflow focused on the next trough.</li>
+            <li>Added a Reference AUC24 result to the two-point PK results. Select the box to include the estimate in the assessment while keeping the trough goal.</li>
+          </ul>
+        </div>
         <div class="changelog-entry">
           <span class="changelog-version">Version 1.37</span>
           <ul>
