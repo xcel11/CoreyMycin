@@ -1895,38 +1895,6 @@
             <input type="text" id="sst-dose-time" maxlength="4" placeholder="0000" style="width:70px;letter-spacing:2px" oninput="updateFuNote()">
           </div>
 
-          <div id="fu-sst-level-timing">
-          <div class="fg" style="margin-top:10px">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <label id="sst-level-date-label">Level Draw - Date</label>
-              <button type="button" id="fu-add-peak-btn" class="sel-btn dose-pick-btn" aria-pressed="false" aria-controls="fu-auc-timing" style="display:none" onclick="toggleFuAddPeak()">Add peak</button>
-            </div>
-            <input type="hidden" id="sst-level-date">
-            <div class="utog" style="flex-wrap:wrap">
-              <button id="sst-level-date-btn-prev" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',-1)">Yesterday</button>
-              <button id="sst-level-date-btn-today" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',0)">Today</button>
-              <button id="sst-level-date-btn-tmrw" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',1)">Tomorrow</button>
-              <button id="sst-level-date-btn-plus2" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',2)">+2 Days</button>
-              <button id="sst-level-date-btn-cal" class="cal-icon-btn" onclick="clearSSTLevelAutoCalc();openCustomDate('sst-level-date')" title="Custom date">Cal</button>
-              <input type="date" id="sst-level-date-input" class="custom-date-inp" oninput="clearSSTLevelAutoCalc();applyCustomDate('sst-level-date')">
-            </div>
-          </div>
-          <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px">
-              <div class="fg">
-                <label id="sst-level-time-label">Level Draw - Time</label>
-                <input type="text" id="sst-level-time" maxlength="4" placeholder="0000" style="width:70px;letter-spacing:2px" oninput="clearSSTLevelAutoCalc();updateFuNote()">
-              </div>
-              <div class="fg" id="fu-sst-single-level">
-                <label id="sst-measured-level-label">Measured Level</label>
-                <input type="number" id="sst-level" step="0.1" min="0" placeholder="mcg/mL" style="-webkit-appearance:none;-moz-appearance:textfield;width:95px" oninput="updateFuNote()">
-              </div>
-          </div>
-
-          <div class="rg" style="margin-top:8px">
-            <div class="ri"><label>Time to level</label><div class="rv" id="sst-t-to-level">-</div></div>
-          </div>
-          </div>
-
           <div id="fu-auc-timing" style="display:none">
             <div class="fg" id="fu-auc-peak-date-wrap" style="margin-top:10px">
               <label>Peak Draw - Date</label>
@@ -1970,9 +1938,41 @@
                 <input type="number" id="fu-auc-trough" step="0.1" min="0" placeholder="mcg/mL" style="-webkit-appearance:none;-moz-appearance:textfield;width:90px" oninput="updateFuNote()">
               </div>
             </div>
-            <div class="rg" style="margin-top:8px">
-              <div class="ri"><label>Time between levels</label><div class="rv" id="fu-auc-time-between">-</div></div>
+          </div>
+          <div id="fu-sst-level-timing">
+          <div class="fg" style="margin-top:10px">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <label id="sst-level-date-label">Level Draw - Date</label>
+              <button type="button" id="fu-add-peak-btn" class="sel-btn dose-pick-btn" aria-pressed="false" aria-controls="fu-auc-timing" style="display:none" onclick="toggleFuAddPeak()">Add peak</button>
             </div>
+            <input type="hidden" id="sst-level-date">
+            <div class="utog" style="flex-wrap:wrap">
+              <button id="sst-level-date-btn-prev" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',-1)">Yesterday</button>
+              <button id="sst-level-date-btn-today" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',0)">Today</button>
+              <button id="sst-level-date-btn-tmrw" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',1)">Tomorrow</button>
+              <button id="sst-level-date-btn-plus2" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',2)">+2 Days</button>
+              <button id="sst-level-date-btn-cal" class="cal-icon-btn" onclick="clearSSTLevelAutoCalc();openCustomDate('sst-level-date')" title="Custom date">Cal</button>
+              <input type="date" id="sst-level-date-input" class="custom-date-inp" oninput="clearSSTLevelAutoCalc();applyCustomDate('sst-level-date')">
+            </div>
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px">
+              <div class="fg">
+                <label id="sst-level-time-label">Level Draw - Time</label>
+                <input type="text" id="sst-level-time" maxlength="4" placeholder="0000" style="width:70px;letter-spacing:2px" oninput="clearSSTLevelAutoCalc();updateFuNote()">
+              </div>
+              <div class="fg" id="fu-sst-single-level">
+                <label id="sst-measured-level-label">Measured Level</label>
+                <input type="number" id="sst-level" step="0.1" min="0" placeholder="mcg/mL" style="-webkit-appearance:none;-moz-appearance:textfield;width:95px" oninput="updateFuNote()">
+              </div>
+          </div>
+
+          <div class="rg" id="fu-time-to-level-wrap" style="margin-top:8px">
+            <div class="ri"><label>Time to level</label><div class="rv" id="sst-t-to-level">-</div></div>
+          </div>
+          </div>
+
+          <div class="rg" id="fu-time-between-wrap" style="display:none;margin-top:8px">
+            <div class="ri"><label>Time between levels</label><div class="rv" id="fu-auc-time-between">-</div></div>
           </div>
         </div>
 
@@ -10285,9 +10285,9 @@ function updateFuAucDrawMode() {
   const troughBtns = document.getElementById('fu-trough-dose-btns');
   if (troughBtns) troughBtns.style.display = (!isHD && (hasNewOrder || (isCRRT && !isFuPreCrrtRegimen()))) ? 'flex' : 'none';
   const peakBtns = document.getElementById('fu-peak-dose-btns');
-  if (peakBtns) peakBtns.style.display = ((isAUC || usesFuTwoPointTrough()) && hasNewOrder) ? 'flex' : 'none';
+  if (peakBtns) peakBtns.style.display = (isAUC && hasNewOrder) ? 'flex' : 'none';
   const contSchedule = document.getElementById('fu-cont-schedule-wrap');
-  const repeatPair = (isAUC && _fuAucPeakInaccurate) || usesFuTwoPointTrough();
+  const repeatPair = isAUC && _fuAucPeakInaccurate;
   if (contSchedule) contSchedule.style.display = (repeatPair && !isChangingRegimen) ? '' : 'none';
   if (isHD && !_fuNextTroughManualOverride) {
     const schedule = hasNewOrder ? sv('fu-new-interval') : sv('sst-interval');
@@ -10453,7 +10453,7 @@ function setFuAutoLevelDateTime(dateId, timeId, labelId, commentId, d, commentTe
 }
 
 function autoCalcFuContinuationRepeatLevels() {
-  if (_fuChangeRegimenMode || !(usesFuTwoPointTrough() || (sv('fu-goal-val') === 'auc' && _fuAucPeakInaccurate))) return;
+  if (!_fuAucPeakInaccurate || _fuChangeRegimenMode || sv('fu-goal-val') !== 'auc') return;
   const dose = parseFloat(sv('sst-dose'));
   const interval = parseFloat(sv('sst-interval'));
   const startDate = sv('fu-cont-dose-date');
@@ -10501,7 +10501,7 @@ function autoCalcFuNextPeak(nthDoseOverride) {
   const interval = parseFloat(sv('fu-new-interval'));
   const startDate = sv('fu-first-dose');
   const rawTime = sv('fu-first-dose-time').replace(/\D/g, '');
-  if (_fuPulseMode || !dose || !interval || !startDate || rawTime.length < 4 || (sv('fu-goal-val') !== 'auc' && !usesFuTwoPointTrough())) {
+  if (_fuPulseMode || !dose || !interval || !startDate || rawTime.length < 4 || sv('fu-goal-val') !== 'auc') {
     clearFuNextPeakAutoCalc();
     return;
   }
@@ -10561,7 +10561,7 @@ function autoSelectFuNextPeakDose(forceOverride) {
   const dose = parseFloat(sv('fu-new-dose'));
   const interval = parseFloat(sv('fu-new-interval'));
   const rawTime = sv('fu-first-dose-time').replace(/\D/g, '');
-  if (_fuPulseMode || isNaN(dose) || dose <= 0 || isNaN(interval) || interval <= 0 || rawTime.length < 4 || !sv('fu-first-dose') || (sv('fu-goal-val') !== 'auc' && !usesFuTwoPointTrough())) {
+  if (_fuPulseMode || isNaN(dose) || dose <= 0 || isNaN(interval) || interval <= 0 || rawTime.length < 4 || !sv('fu-first-dose') || sv('fu-goal-val') !== 'auc') {
     clearFuNextPeakAutoCalc();
     return;
   }
@@ -10861,7 +10861,6 @@ function toggleFuAddPeak() {
   if (!canFuAddPeak()) return;
   _fuAddPeak = !_fuAddPeak;
   if (_fuAddPeak && !sv('fu-auc-peak-date')) setLevelDateSilent('fu-auc-peak-date', 0);
-  if (_fuAddPeak && !sv('fu-cont-dose-date')) setLevelDateSilent('fu-cont-dose-date', 0);
   updateFuNote();
 }
 let _fuAucPeakInaccurate = false;
@@ -10966,6 +10965,8 @@ function updateFuGoalMode() {
   if (singleTiming) singleTiming.style.display = isAUC ? 'none' : '';
   const aucTiming = document.getElementById('fu-auc-timing');
   if (aucTiming) aucTiming.style.display = (isAUC || _fuAddPeak) ? '' : 'none';
+  document.getElementById('fu-time-between-wrap').style.display = (isAUC || _fuAddPeak) ? '' : 'none';
+  document.getElementById('fu-time-to-level-wrap').style.display = _fuAddPeak ? 'none' : '';
   ['fu-auc-trough-date-wrap', 'fu-auc-trough-time-wrap', 'fu-auc-peak-inaccurate-btn', 'fu-auc-peak-not-utilized-btn'].forEach(id => {
     document.getElementById(id).style.display = isAUC ? '' : 'none';
   });
@@ -10973,7 +10974,7 @@ function updateFuGoalMode() {
   if (sstPulseBtn) sstPulseBtn.style.display = (isHD || isCRRT) ? 'none' : '';
   ['fu-next-peak-wrap','fu-next-peak-time-wrap'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.style.display = (_fuAddPeak || (isAUC && (hasNewOrder || _fuAucPeakInaccurate))) ? '' : 'none';
+    if (el) el.style.display = (isAUC && (hasNewOrder || _fuAucPeakInaccurate)) ? '' : 'none';
   });
   updateFuAucPeakInaccurateUI();
   updateFuAucDrawMode();
@@ -12179,15 +12180,6 @@ function updateFuNote() {
     ? `A vancomycin random level has been ordered for ${nextTroughDate} with AM labs.`
     : `A vancomycin random level has been ordered for ${nextTroughDate} at ${nextTroughTime}.`;
   const fuVirPlan = virPlanSentence();
-  function fuTwoPointDrawPlan() {
-    const peakDate = sv('fu-next-peak');
-    const peakTime = sv('fu-next-peak-time');
-    if (!peakDate || !sv('fu-next-trough') || peakTime.replace(/\D/g, '').length < 4 || nextTroughTimeRaw.replace(/\D/g, '').length < 4) {
-      return '2. Obtain a paired vancomycin peak and trough for two-point estimation once draw timing is confirmed.\n';
-    }
-    const { hr, min } = parseTime4('fu-next-peak-time');
-    return `2. Obtain a vancomycin peak on ${fmtDate(peakDate)} at ${fmtTime(hr, min)} and a trough on ${nextTroughDate} at ${nextTroughTime} for two-point estimation.\n`;
-  }
   if (!isPriorRegimen || isChange || _fuTherapyEnding || fuVirPlan) note += 'Plan:\n';
   if (isHD) {
     if (isChange) {
@@ -12231,7 +12223,6 @@ function updateFuNote() {
   } else if (isChange) {
     note += `1. ${fuChangedRegimenPlan(`q ${newIntervalStr} hours`)}\n`;
     if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
-    else if (!reloadTimingMissing && twoPointTrough) note += fuTwoPointDrawPlan();
     else if (!reloadTimingMissing) note += `2. A vancomycin trough has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
   } else if (_sstPulseMode) {
     note += `1. Continue vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_sstPulseReasonMode)}.${pulseRenalStabilityPlanSentence(_sstPulseReasonMode)}\n`;
@@ -12240,7 +12231,6 @@ function updateFuNote() {
   } else {
     note += `1. Continue current vancomycin dose of ${currDoseStr} mg IV q ${currIntervalStr} hours.\n`;
     if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
-    else if (twoPointTrough) note += fuTwoPointDrawPlan();
     else note += `2. A vancomycin trough has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuDoseTimeReference(nextDoseTime)}.\n`;
   }
   const fuSig = getSavedSignature();
