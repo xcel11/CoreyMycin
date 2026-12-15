@@ -1897,7 +1897,10 @@
 
           <div id="fu-sst-level-timing">
           <div class="fg" style="margin-top:10px">
-            <label id="sst-level-date-label">Level Draw - Date</label>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <label id="sst-level-date-label">Level Draw - Date</label>
+              <button type="button" id="fu-add-peak-btn" class="sel-btn dose-pick-btn" aria-pressed="false" aria-controls="fu-auc-timing" style="display:none" onclick="toggleFuAddPeak()">Add peak</button>
+            </div>
             <input type="hidden" id="sst-level-date">
             <div class="utog" style="flex-wrap:wrap">
               <button id="sst-level-date-btn-prev" onclick="clearSSTLevelAutoCalc();setLevelDate('sst-level-date',-1)">Yesterday</button>
@@ -1947,7 +1950,7 @@
                 <button type="button" id="fu-auc-peak-not-utilized-btn" class="sel-btn" style="font-size:.75em;padding:4px 9px" onclick="toggleFuAucPeakNotUtilized()">Not utilized</button>
               </div>
             </div>
-            <div class="fg" style="margin-top:10px">
+            <div class="fg" id="fu-auc-trough-date-wrap" style="margin-top:10px">
               <label>Trough Draw - Date</label>
               <input type="hidden" id="fu-auc-trough-date">
               <div class="utog" style="flex-wrap:wrap">
@@ -1959,7 +1962,7 @@
                 <input type="date" id="fu-auc-trough-date-input" class="custom-date-inp" oninput="applyCustomDate('fu-auc-trough-date')">
               </div>
             </div>
-            <div class="fg" style="margin-top:4px">
+            <div class="fg" id="fu-auc-trough-time-wrap" style="margin-top:4px">
               <label>Trough Draw - Time</label>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <input type="text" id="fu-auc-trough-time" maxlength="4" placeholder="0000" style="width:70px;letter-spacing:2px" oninput="updateFuNote()">
@@ -3206,6 +3209,7 @@ function clearFuGoalSelection() {
   const goal = document.getElementById('fu-goal-val');
   if (goal) goal.value = '';
   _fuGoalTransition = null;
+  _fuAddPeak = false;
   _fuAucPeakInaccurate = false;
   _fuAucPeakFallbackReason = '';
   clearFuGoalTransitionButtons();
@@ -4813,6 +4817,7 @@ function resetInitialDosing() {
 // TROUGH F/U - CLEAR & TEST
 // =====================================================
 function resetFuDosing() {
+  _fuAddPeak = false;
   _fuPreCrrtRegimen = false;
   // Clear Fu patient fields
   ['fu-age','fu-scr','fu-height','fu-weight'].forEach(id => set(id, ''));
@@ -10280,15 +10285,16 @@ function updateFuAucDrawMode() {
   const troughBtns = document.getElementById('fu-trough-dose-btns');
   if (troughBtns) troughBtns.style.display = (!isHD && (hasNewOrder || (isCRRT && !isFuPreCrrtRegimen()))) ? 'flex' : 'none';
   const peakBtns = document.getElementById('fu-peak-dose-btns');
-  if (peakBtns) peakBtns.style.display = (isAUC && hasNewOrder) ? 'flex' : 'none';
+  if (peakBtns) peakBtns.style.display = ((isAUC || usesFuTwoPointTrough()) && hasNewOrder) ? 'flex' : 'none';
   const contSchedule = document.getElementById('fu-cont-schedule-wrap');
-  if (contSchedule) contSchedule.style.display = (isAUC && _fuAucPeakInaccurate && !isChangingRegimen) ? '' : 'none';
+  const repeatPair = (isAUC && _fuAucPeakInaccurate) || usesFuTwoPointTrough();
+  if (contSchedule) contSchedule.style.display = (repeatPair && !isChangingRegimen) ? '' : 'none';
   if (isHD && !_fuNextTroughManualOverride) {
     const schedule = hasNewOrder ? sv('fu-new-interval') : sv('sst-interval');
     if (schedule === 'MWF' || schedule === 'TuThSa') setFuHDRandomFromSecondSession(schedule);
   } else if (isCRRT && !hasNewOrder && !_fuNextTroughManualOverride) autoSelectFuNextTroughDose(true);
   else if (hasGoal && !hasNewOrder && !_fuPulseMode) applyFuContinuationTroughDefault();
-  if (isAUC && _fuAucPeakInaccurate && !isChangingRegimen) autoCalcFuContinuationRepeatLevels();
+  if (repeatPair && !isChangingRegimen) autoCalcFuContinuationRepeatLevels();
 }
 
 function getDefaultFuNextTroughDoseNumber() {
@@ -10447,7 +10453,7 @@ function setFuAutoLevelDateTime(dateId, timeId, labelId, commentId, d, commentTe
 }
 
 function autoCalcFuContinuationRepeatLevels() {
-  if (!_fuAucPeakInaccurate || _fuChangeRegimenMode || sv('fu-goal-val') !== 'auc') return;
+  if (_fuChangeRegimenMode || !(usesFuTwoPointTrough() || (sv('fu-goal-val') === 'auc' && _fuAucPeakInaccurate))) return;
   const dose = parseFloat(sv('sst-dose'));
   const interval = parseFloat(sv('sst-interval'));
   const startDate = sv('fu-cont-dose-date');
@@ -10495,7 +10501,7 @@ function autoCalcFuNextPeak(nthDoseOverride) {
   const interval = parseFloat(sv('fu-new-interval'));
   const startDate = sv('fu-first-dose');
   const rawTime = sv('fu-first-dose-time').replace(/\D/g, '');
-  if (_fuPulseMode || !dose || !interval || !startDate || rawTime.length < 4 || sv('fu-goal-val') !== 'auc') {
+  if (_fuPulseMode || !dose || !interval || !startDate || rawTime.length < 4 || (sv('fu-goal-val') !== 'auc' && !usesFuTwoPointTrough())) {
     clearFuNextPeakAutoCalc();
     return;
   }
@@ -10555,7 +10561,7 @@ function autoSelectFuNextPeakDose(forceOverride) {
   const dose = parseFloat(sv('fu-new-dose'));
   const interval = parseFloat(sv('fu-new-interval'));
   const rawTime = sv('fu-first-dose-time').replace(/\D/g, '');
-  if (_fuPulseMode || isNaN(dose) || dose <= 0 || isNaN(interval) || interval <= 0 || rawTime.length < 4 || !sv('fu-first-dose') || sv('fu-goal-val') !== 'auc') {
+  if (_fuPulseMode || isNaN(dose) || dose <= 0 || isNaN(interval) || interval <= 0 || rawTime.length < 4 || !sv('fu-first-dose') || (sv('fu-goal-val') !== 'auc' && !usesFuTwoPointTrough())) {
     clearFuNextPeakAutoCalc();
     return;
   }
@@ -10840,6 +10846,24 @@ function autoCalcSSTLevelDraw() {
 // ---- SST results storage & new dose projections ----
 let _sstResult = null;
 let _fuAucResult = null;
+let _fuAddPeak = false;
+
+function canFuAddPeak() {
+  const goal = sv('fu-goal-val');
+  return (goal === 'trough-10-15' || goal === 'trough-15-20') && !_sstPulseMode && !_fuPulseMode;
+}
+
+function usesFuTwoPointTrough() {
+  return _fuAddPeak && canFuAddPeak();
+}
+
+function toggleFuAddPeak() {
+  if (!canFuAddPeak()) return;
+  _fuAddPeak = !_fuAddPeak;
+  if (_fuAddPeak && !sv('fu-auc-peak-date')) setLevelDateSilent('fu-auc-peak-date', 0);
+  if (_fuAddPeak && !sv('fu-cont-dose-date')) setLevelDateSilent('fu-cont-dose-date', 0);
+  updateFuNote();
+}
 let _fuAucPeakInaccurate = false;
 let _fuAucPeakFallbackReason = '';
 
@@ -10857,6 +10881,13 @@ function updateFuGoalMode() {
   const isHD = fuGoal === 'trough-15-20-hd';
   const isCRRT = fuGoal === 'trough-15-25-crrt';
   const hasNewOrder = hasFuChangeRegimen();
+  const allowAddPeak = canFuAddPeak();
+  if (!allowAddPeak) _fuAddPeak = false;
+  const addPeakButton = document.getElementById('fu-add-peak-btn');
+  addPeakButton.style.display = allowAddPeak ? '' : 'none';
+  addPeakButton.classList.toggle('active', _fuAddPeak);
+  addPeakButton.setAttribute('aria-pressed', String(_fuAddPeak));
+  addPeakButton.textContent = _fuAddPeak ? 'Peak added' : 'Add peak';
   updateFuMicroMrsaWarning(fuGoal);
   if (isHD || isCRRT) {
     _fuAucPeakInaccurate = false;
@@ -10888,11 +10919,11 @@ function updateFuGoalMode() {
   const newIntervalLabel = document.getElementById('fu-new-interval-label');
   if (newIntervalLabel) newIntervalLabel.textContent = isHD ? 'HD Schedule' : (isCRRT ? 'CRRT Interval' : 'Interval');
   const levelDateLabel = document.getElementById('sst-level-date-label');
-  if (levelDateLabel) levelDateLabel.textContent = isHD ? 'Random Level Draw - Date' : 'Level Draw - Date';
+  if (levelDateLabel) levelDateLabel.textContent = isHD ? 'Random Level Draw - Date' : (_fuAddPeak ? 'Trough Draw - Date' : 'Level Draw - Date');
   const levelTimeLabel = document.getElementById('sst-level-time-label');
-  if (levelTimeLabel) levelTimeLabel.textContent = isHD ? 'Random Level Draw - Time' : 'Level Draw - Time';
+  if (levelTimeLabel) levelTimeLabel.textContent = isHD ? 'Random Level Draw - Time' : (_fuAddPeak ? 'Trough Draw - Time' : 'Level Draw - Time');
   const measuredLevelLabel = document.getElementById('sst-measured-level-label');
-  if (measuredLevelLabel) measuredLevelLabel.textContent = isHD ? 'Measured Random Level' : 'Measured Level';
+  if (measuredLevelLabel) measuredLevelLabel.textContent = isHD ? 'Measured Random Level' : (_fuAddPeak ? 'Measured Trough' : 'Measured Level');
   const fuRenalBtnGroup = document.getElementById('fu-renal-btn-group');
   const fuRrtRenalRow = document.getElementById('fu-rrt-renal-row');
   const fuRrtRenalLabel = document.getElementById('fu-rrt-renal-label');
@@ -10924,9 +10955,9 @@ function updateFuGoalMode() {
   const noteCard = document.getElementById('fu-note-card');
   if (noteCard) noteCard.style.display = '';
   const title = document.getElementById('fu-sst-title');
-  if (title) title.textContent = isAUC ? 'Steady-State Peak and Trough' : (isHD ? 'HD Random Level Follow-Up' : (isCRRT ? 'CRRT Level Follow-Up' : 'Steady-State Trough'));
+  if (title) title.textContent = (isAUC || _fuAddPeak) ? 'Steady-State Peak and Trough' : (isHD ? 'HD Random Level Follow-Up' : (isCRRT ? 'CRRT Level Follow-Up' : 'Steady-State Trough'));
   const subtitle = document.getElementById('fu-sst-subtitle');
-  if (subtitle) subtitle.innerHTML = isAUC ? 'Current Order &amp; Peak/Trough Levels' : (isHD ? 'Current Post-HD Order &amp; Measured Random Level' : (isPriorRegimen ? 'Order before CRRT' : 'Current Order &amp; Measured Level'));
+  if (subtitle) subtitle.innerHTML = (isAUC || _fuAddPeak) ? 'Current Order &amp; Peak/Trough Levels' : (isHD ? 'Current Post-HD Order &amp; Measured Random Level' : (isPriorRegimen ? 'Order before CRRT' : 'Current Order &amp; Measured Level'));
   const single = document.getElementById('fu-sst-single-level');
   if (single) single.style.display = isAUC ? 'none' : '';
   const aucLevels = document.getElementById('fu-auc-levels');
@@ -10934,12 +10965,15 @@ function updateFuGoalMode() {
   const singleTiming = document.getElementById('fu-sst-level-timing');
   if (singleTiming) singleTiming.style.display = isAUC ? 'none' : '';
   const aucTiming = document.getElementById('fu-auc-timing');
-  if (aucTiming) aucTiming.style.display = isAUC ? '' : 'none';
+  if (aucTiming) aucTiming.style.display = (isAUC || _fuAddPeak) ? '' : 'none';
+  ['fu-auc-trough-date-wrap', 'fu-auc-trough-time-wrap', 'fu-auc-peak-inaccurate-btn', 'fu-auc-peak-not-utilized-btn'].forEach(id => {
+    document.getElementById(id).style.display = isAUC ? '' : 'none';
+  });
   const sstPulseBtn = document.getElementById('sst-pulse-btn');
   if (sstPulseBtn) sstPulseBtn.style.display = (isHD || isCRRT) ? 'none' : '';
   ['fu-next-peak-wrap','fu-next-peak-time-wrap'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.style.display = (isAUC && (hasNewOrder || _fuAucPeakInaccurate)) ? '' : 'none';
+    if (el) el.style.display = (_fuAddPeak || (isAUC && (hasNewOrder || _fuAucPeakInaccurate))) ? '' : 'none';
   });
   updateFuAucPeakInaccurateUI();
   updateFuAucDrawMode();
@@ -10947,6 +10981,7 @@ function updateFuGoalMode() {
 }
 
 function updateFuAucPeakInaccurateUI() {
+  const disablePeak = sv('fu-goal-val') === 'auc' && _fuAucPeakInaccurate;
   const inaccurateBtn = document.getElementById('fu-auc-peak-inaccurate-btn');
   const notUtilizedBtn = document.getElementById('fu-auc-peak-not-utilized-btn');
   if (inaccurateBtn) inaccurateBtn.classList.toggle('active-warn', _fuAucPeakInaccurate && _fuAucPeakFallbackReason === 'inaccurate');
@@ -10954,15 +10989,15 @@ function updateFuAucPeakInaccurateUI() {
   ['fu-auc-peak-date-wrap', 'fu-auc-peak-time-wrap'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.classList.toggle('disabled-pane', _fuAucPeakInaccurate);
+    el.classList.toggle('disabled-pane', disablePeak);
     el.querySelectorAll('input, button').forEach(ctrl => {
       if (ctrl.id === 'fu-auc-peak-inaccurate-btn') return;
       if (ctrl.id === 'fu-auc-peak-not-utilized-btn') return;
-      ctrl.disabled = _fuAucPeakInaccurate;
+      ctrl.disabled = disablePeak;
     });
   });
   const timeBox = document.getElementById('fu-auc-time-between');
-  if (timeBox && _fuAucPeakInaccurate) timeBox.textContent = 'single-level estimate';
+  if (timeBox && disablePeak) timeBox.textContent = 'single-level estimate';
 }
 
 function applyFuAucInaccurateRepeatDefaults() {
@@ -11009,22 +11044,26 @@ function toggleFuAucPeakNotUtilized() {
   updateFuNote();
 }
 
-function calcFuAucAuto() {
+function calcFuAucAuto(forTrough = false) {
+  if (forTrough) _sstResult = null;
+  else _fuAucResult = null;
+  const troughTimeId = forTrough ? 'sst-level-time' : 'fu-auc-trough-time';
+  const troughDateId = forTrough ? 'sst-level-date' : 'fu-auc-trough-date';
   const pk = getFuPatientPK() || getPatientPK();
   const dose = v('sst-dose');
   const tau = parseFloat(sv('sst-interval'));
   const cpeak = v('fu-auc-peak');
-  const ctrough = v('fu-auc-trough');
+  const ctrough = v(forTrough ? 'sst-level' : 'fu-auc-trough');
   const doseDate = sv('sst-dose-date');
   const peakDate = sv('fu-auc-peak-date');
-  const troughDate = sv('fu-auc-trough-date');
+  const troughDate = sv(troughDateId);
   const tpeak = dtHoursDiff(doseDate, 'sst-dose-time', peakDate, 'fu-auc-peak-time');
-  const ttrough = dtHoursDiff(doseDate, 'sst-dose-time', troughDate, 'fu-auc-trough-time');
+  const ttrough = dtHoursDiff(doseDate, 'sst-dose-time', troughDate, troughTimeId);
   const timeBox = document.getElementById('fu-auc-time-between');
   if (timeBox) timeBox.textContent = isNaN(tpeak) || isNaN(ttrough) ? '-' : fmt(ttrough - tpeak, 2) + ' hrs';
   const resultsEl = document.getElementById('sst-pk-results');
-  const tinf = getInfTime(dose);
-  if (_fuAucPeakInaccurate) {
+  const tinf = forTrough ? getLevelTimingInfTime(dose) : getInfTime(dose);
+  if (!forTrough && _fuAucPeakInaccurate) {
     if (timeBox) timeBox.textContent = 'single-level estimate';
     const missingSingle = [];
     if (!pk) missingSingle.push('patient data');
@@ -11079,23 +11118,29 @@ function calcFuAucAuto() {
     return;
   }
   const missing = [];
-  if (isNaN(dose)) missing.push('current dose');
-  if (isNaN(tau)) missing.push('current interval');
-  if (isNaN(cpeak)) missing.push('peak level');
-  if (isNaN(ctrough)) missing.push('trough level');
-  if (!doseDate || !sv('sst-dose-time').replace(/\D/g,'')) missing.push('last dose date/time');
-  if (!peakDate || !sv('fu-auc-peak-time').replace(/\D/g,'')) missing.push('peak draw date/time');
-  if (!troughDate || !sv('fu-auc-trough-time').replace(/\D/g,'')) missing.push('trough draw date/time');
-  if (missing.length || isNaN(tpeak) || isNaN(ttrough) || tpeak <= 0 || tpeak < tinf + 1 || (ttrough - tpeak) <= 0 || (ttrough - tpeak) < 4) {
-    let timingIssue = '';
-    if (!missing.length) {
-      if (tpeak <= 0) timingIssue = 'Peak draw must be after the last dose start.';
-      else if (tpeak < tinf + 1) timingIssue = 'Peak draw must be at least 1 hour after the end of the infusion.';
-      else if ((ttrough - tpeak) <= 0) timingIssue = 'Trough draw must be after the peak draw.';
-      else timingIssue = 'Peak and trough levels must be at least 4 hours apart.';
-    }
-    if (resultsEl) resultsEl.innerHTML = `<div style="color:#888;font-size:.85em;padding:4px 0">${missing.length ? 'Enter ' + missing.join(', ') + ' to calculate AUC.' : timingIssue}</div>`;
-    _fuAucResult = null;
+  const hasTime = id => forTrough
+    ? /^(?:[01]\d|2[0-3]):?[0-5]\d$/.test(sv(id).trim())
+    : !!sv(id).replace(/\D/g, '');
+  if (!(dose > 0)) missing.push('current dose');
+  if (!(tau > 0)) missing.push('current interval');
+  if (!(cpeak > 0)) missing.push('peak level');
+  if (!(ctrough > 0)) missing.push('trough level');
+  if (!doseDate || !hasTime('sst-dose-time')) missing.push('last dose date/time');
+  if (!peakDate || !hasTime('fu-auc-peak-time')) missing.push('peak draw date/time');
+  if (!troughDate || !hasTime(troughTimeId)) missing.push('trough draw date/time');
+  let timingIssue = '';
+  if (!missing.length) {
+    if (!Number.isFinite(tpeak) || !Number.isFinite(ttrough)) timingIssue = 'Enter valid dose and draw dates and times.';
+    else if (tpeak <= 0) timingIssue = 'Peak draw must be after the last dose start.';
+    else if (tpeak < tinf + 1) timingIssue = 'Peak draw must be at least 1 hour after the end of the infusion.';
+    else if (ttrough <= tpeak) timingIssue = 'Trough draw must be after the peak draw.';
+    else if (ttrough - tpeak < 4) timingIssue = 'Peak and trough levels must be at least 4 hours apart.';
+    else if (forTrough && ttrough > tau) timingIssue = 'Both levels must be from the same dosing interval.';
+    else if (forTrough && cpeak <= ctrough) timingIssue = 'The peak must be higher than the trough.';
+  }
+  if (missing.length || timingIssue) {
+    const estimate = forTrough ? 'estimate pharmacokinetics from two levels' : 'calculate AUC';
+    if (resultsEl) resultsEl.innerHTML = `<div style="color:#888;font-size:.85em;padding:4px 0">${missing.length ? 'Enter ' + missing.join(', ') + ' to ' + estimate + '.' : timingIssue}</div>`;
     updateSSTNewDoseDisplay();
     return;
   }
@@ -11108,22 +11153,27 @@ function calcFuAucAuto() {
   const vdKgCalc = pk && pk.wt ? Vd / pk.wt : NaN;
   if (!isFinite(Vd) || !isFinite(clv) || Vd <= 0 || clv <= 0 || Vd < 25 || Vd > 130 || (!isNaN(vdKgCalc) && (vdKgCalc < 0.3 || vdKgCalc > 1.3))) {
     if (resultsEl) resultsEl.innerHTML =
-      `<div style="color:#c0392b;font-size:.85em;padding:4px 0">Calculated Vd is ${isFinite(Vd) ? fmt(Vd,1) : 'invalid'} L (${isFinite(vdKgCalc) ? fmt(vdKgCalc,2) : 'invalid'} L/kg), which is outside the expected adult range. Check that the peak/trough values, draw times, and dose administration history are correct before using this AUC.</div>`;
+      `<div style="color:#c0392b;font-size:.85em;padding:4px 0">Calculated Vd is ${isFinite(Vd) ? fmt(Vd,1) : 'invalid'} L (${isFinite(vdKgCalc) ? fmt(vdKgCalc,2) : 'invalid'} L/kg), which is outside the expected adult range. Check that the peak/trough values, draw times, and dose administration history are correct before using this ${forTrough ? 'estimate' : 'AUC'}.</div>`;
     _fuAucResult = null;
     updateSSTNewDoseDisplay();
     return;
   }
-  const auc24 = calcAUC24(dose, tau, clv);
   const troughExt = cmax * Math.exp(-ke * (tau - tinf));
-  const aucCls = auc24 < 400 ? 'danger' : auc24 > 600 ? 'warn' : 'ok';
-  resultsEl.innerHTML =
-    ri('Ke', fmt(ke, 4), 'hr-1') +
+  const result = { ke, halflife, vd: Vd, clv, peak: cmax, trough: ctrough, troughExt, tau, tpeak, ttrough };
+  const pkResults = ri('Ke', fmt(ke, 4), 'hr-1') +
     ri('Half-life', fmt(halflife, 1), 'hrs') +
     ri('Peak', fmt(cmax), 'mcg/mL') +
-    ri('Vd', fmt(Vd, 1), 'L') +
-    ri('AUC<sub>ss 0-24</sub>', fmt(auc24), 'mg*hr/L', aucCls) +
-    ri('Extrapolated Trough', fmt(troughExt), 'mcg/mL');
-  _fuAucResult = { ke, halflife, vd: Vd, clv, auc24, peak: cmax, trough: ctrough, troughExt, tau, tpeak, ttrough };
+    ri('Vd', fmt(Vd, 1), 'L');
+  const troughResult = ri('Extrapolated Trough', fmt(troughExt), 'mcg/mL');
+  if (forTrough) {
+    _sstResult = { ...result, method: 'two-point', effVd: Vd, effCLv: clv };
+    resultsEl.innerHTML = pkResults + troughResult;
+  } else {
+    const auc24 = calcAUC24(dose, tau, clv);
+    const aucCls = auc24 < 400 ? 'danger' : auc24 > 600 ? 'warn' : 'ok';
+    _fuAucResult = { ...result, auc24 };
+    resultsEl.innerHTML = pkResults + ri('AUC<sub>ss 0-24</sub>', fmt(auc24), 'mg*hr/L', aucCls) + troughResult;
+  }
   updateSSTNewDoseDisplay();
 }
 
@@ -11148,14 +11198,16 @@ function updateSSTNewDoseDisplay() {
   const ke = baseResult.ke;
   const clvUse = isAUC ? baseResult.clv : (baseResult.effCLv || baseResult.clv);
   const vdUse  = isAUC ? baseResult.vd : baseResult.effVd;
-  const newAUC = calcAUC24(newDose, newTau, clvUse);
   const { Cpeak: np, Ctrough: nt } = calcSSConc(newDose, newTau, ke, vdUse);
-  const nAucCls = newAUC < 400 ? 'danger' : newAUC > 600 ? 'warn' : 'ok';
   el.innerHTML =
     ri('New Dose', newDose + ' mg q' + newTau + 'h') +
     ri('Peak<sub>ss</sub>', fmt(np), 'mcg/mL') +
-    ri('Trough<sub>ss</sub>', fmt(nt), 'mcg/mL') +
-    ri('Est. AUC<sub>ss 0-24</sub>', fmt(newAUC), 'mg*hr/L', nAucCls);
+    ri('Trough<sub>ss</sub>', fmt(nt), 'mcg/mL');
+  if (!usesFuTwoPointTrough()) {
+    const newAUC = calcAUC24(newDose, newTau, clvUse);
+    const nAucCls = newAUC < 400 ? 'danger' : newAUC > 600 ? 'warn' : 'ok';
+    el.innerHTML += ri('Est. AUC<sub>ss 0-24</sub>', fmt(newAUC), 'mg*hr/L', nAucCls);
+  }
 }
 
 function updateFuStartLevelPreview() {
@@ -11778,7 +11830,8 @@ function updateFuNote() {
   const isCRRT = fuGoal === 'trough-15-25-crrt';
   const isRRT = isHD || isCRRT;
   const isPriorRegimen = isFuPreCrrtRegimen();
-  if (isAUC) calcFuAucAuto();
+  const twoPointTrough = usesFuTwoPointTrough();
+  if (isAUC || twoPointTrough) calcFuAucAuto(twoPointTrough);
   else calcSSTAuto();
   const fuLevelPk = isAUC ? _fuAucResult : _sstResult;
   const fuPkKeVal = (fuLevelPk && !isNaN(fuLevelPk.ke)) ? fmt(fuLevelPk.ke, 4) : keVal;
@@ -12062,7 +12115,8 @@ function updateFuNote() {
   else if (hasNewOrder && reloadTimingMissing) note += `Date/Time Next Level Due: pending reload date and time\n`;
   else if (_sstPulseMode || isHD) note += `Date/Time Next Random Due: ${nextTroughDate} at ${nextTroughTime}\n`;
   else if (isCRRT && (!isPriorRegimen || isChange)) note += `Date/Time Next Trough Due: ${nextTroughDate} at ${nextTroughTime}\n`;
-  note += isHD ? `Estimated pharmacokinetic parameters are: HD\n`
+  note += twoPointTrough && !_sstResult ? 'Two-point pharmacokinetic estimate pending.\n'
+    : isHD ? `Estimated pharmacokinetic parameters are: HD\n`
     : (isCRRT ? `Estimated pharmacokinetic parameters are: CRRT\n`
       : `Estimated pharmacokinetic parameters are: Ke = ${fuPkKeVal} hours-1, half-life = ${fuPkHlVal} hours, and volume of distribution = ${fuPkVdVal} liters (${fuPkVdKgVal} L/kg)\n`);
   if (vigiCultureText) note += `${vigiCultureText}\n`;
@@ -12102,7 +12156,21 @@ function updateFuNote() {
     ? `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}.`
     : `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}, and was ${troughTiming} level.${(_fuPulseMode || _sstPulseMode || isCRRT) ? '' : ` True trough = ${trueTroughStr} mcg/mL.`}`;
   note += `${assessmentContext}\n\n`;
-  if (!isPriorRegimen) note += `${troughAssessmentText}\n\n`;
+  if (twoPointTrough) {
+    const peak = v('fu-auc-peak');
+    const peakDate = sv('fu-auc-peak-date');
+    const hasPeakTime = sv('fu-auc-peak-time').replace(/\D/g, '').length >= 4;
+    const { hr, min } = parseTime4('fu-auc-peak-time');
+    const peakTiming = hasPeakTime && peakDate ? ` at ${fmtTime(hr, min)} on ${fmtDate(peakDate)}` : '';
+    const troughMeasuredDate = sv('sst-level-date');
+    const hasTroughTime = sv('sst-level-time').replace(/\D/g, '').length >= 4;
+    const measuredTroughTiming = hasTroughTime && troughMeasuredDate ? ` at ${troughTime} on ${fmtDate(troughMeasuredDate)}` : '';
+    if (peak > 0) note += `Measured peak = ${fmt(peak, 1)} mcg/mL${peakTiming}. `;
+    if (sstLevelRaw > 0) note += `Measured trough = ${troughValStr} mcg/mL${measuredTroughTiming}. `;
+    note += _sstResult
+      ? `Estimated true trough = ${fmt(_sstResult.troughExt, 1)} mcg/mL using two-point pharmacokinetic estimation.\n\n`
+      : 'Two-point estimation is pending valid peak and trough levels and timing.\n\n';
+  } else if (!isPriorRegimen) note += `${troughAssessmentText}\n\n`;
 
   // Plan
   const fuGoalUpperBoundMap = { 'auc': 20, 'trough-10-15': 15, 'trough-15-20': 20, 'trough-15-20-hd': 20, 'trough-15-25-crrt': 25 };
@@ -12111,6 +12179,15 @@ function updateFuNote() {
     ? `A vancomycin random level has been ordered for ${nextTroughDate} with AM labs.`
     : `A vancomycin random level has been ordered for ${nextTroughDate} at ${nextTroughTime}.`;
   const fuVirPlan = virPlanSentence();
+  function fuTwoPointDrawPlan() {
+    const peakDate = sv('fu-next-peak');
+    const peakTime = sv('fu-next-peak-time');
+    if (!peakDate || !sv('fu-next-trough') || peakTime.replace(/\D/g, '').length < 4 || nextTroughTimeRaw.replace(/\D/g, '').length < 4) {
+      return '2. Obtain a paired vancomycin peak and trough for two-point estimation once draw timing is confirmed.\n';
+    }
+    const { hr, min } = parseTime4('fu-next-peak-time');
+    return `2. Obtain a vancomycin peak on ${fmtDate(peakDate)} at ${fmtTime(hr, min)} and a trough on ${nextTroughDate} at ${nextTroughTime} for two-point estimation.\n`;
+  }
   if (!isPriorRegimen || isChange || _fuTherapyEnding || fuVirPlan) note += 'Plan:\n';
   if (isHD) {
     if (isChange) {
@@ -12154,6 +12231,7 @@ function updateFuNote() {
   } else if (isChange) {
     note += `1. ${fuChangedRegimenPlan(`q ${newIntervalStr} hours`)}\n`;
     if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
+    else if (!reloadTimingMissing && twoPointTrough) note += fuTwoPointDrawPlan();
     else if (!reloadTimingMissing) note += `2. A vancomycin trough has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuTroughDoseRef}.\n`;
   } else if (_sstPulseMode) {
     note += `1. Continue vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_sstPulseReasonMode)}.${pulseRenalStabilityPlanSentence(_sstPulseReasonMode)}\n`;
@@ -12162,6 +12240,7 @@ function updateFuNote() {
   } else {
     note += `1. Continue current vancomycin dose of ${currDoseStr} mg IV q ${currIntervalStr} hours.\n`;
     if (_fuTherapyEnding) note += `2. ${fuNoMoreLevelPlan}\n`;
+    else if (twoPointTrough) note += fuTwoPointDrawPlan();
     else note += `2. A vancomycin trough has been ordered for ${nextTroughDate} at ${nextTroughTime}, 30 minutes prior to the ${fuDoseTimeReference(nextDoseTime)}.\n`;
   }
   const fuSig = getSavedSignature();
