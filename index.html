@@ -7165,12 +7165,21 @@ function isPneumoniaOnlyIndication(groupId, inputId) {
   return /\bpneumonia\b/i.test(typed);
 }
 
+function blocksDeEscalationPrompt(groupId, inputId) {
+  const excluded = /\b(?:cavitary|empyema)\b/i;
+  return excluded.test(sv(inputId)) ||
+    selectedIndicationValues(groupId).some(value => excluded.test(value));
+}
+
 function mrsaNaresNegativeSupportDeEscalation(cultureState, groupId, inputId) {
   const mrsaSwab = (cultureState || {})['MRSA swab'] || {};
-  return mrsaSwab.status === 'NEG' && isPneumoniaOnlyIndication(groupId, inputId);
+  return mrsaSwab.status === 'NEG' &&
+    !blocksDeEscalationPrompt(groupId, inputId) &&
+    isPneumoniaOnlyIndication(groupId, inputId);
 }
 
 function deEscalationPromptEligible(cultureState, groupId, inputId) {
+  if (blocksDeEscalationPrompt(groupId, inputId)) return false;
   return cultureResultsSupportDeEscalation(cultureState) ||
     mrsaNaresNegativeSupportDeEscalation(cultureState, groupId, inputId);
 }
