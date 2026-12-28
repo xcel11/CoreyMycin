@@ -3961,8 +3961,15 @@ function getExposureBalancedInitialRegimen(pk) {
   return {dose: best.dose, tau: best.tau};
 }
 
-function getInitialRegimenSuggestion(pk) {
-  return getExposureBalancedInitialRegimen(pk);
+function getInitialRegimenSuggestion(pk, isCRRTGoal) {
+  if (!isCRRTGoal) return getExposureBalancedInitialRegimen(pk);
+
+  // Favor doses in the 7.5–10 mg/kg range, using its midpoint to rank them.
+  const targetDose = 8.75 * pk.wt;
+  const dose = INITIAL_MAINT_DOSES.reduce((closestDose, candidate) =>
+    Math.abs(candidate - targetDose) < Math.abs(closestDose - targetDose) ? candidate : closestDose
+  );
+  return {dose, tau: 12};
 }
 
 function clearInitialMaintenanceRegimenForAutoSelect() {
@@ -4303,6 +4310,11 @@ function updateInitialIntervalMode() {
 }
 
 function setGoal(val) {
+  const wasCRRT = sv('goal-trough-range') === 'trough-15-25-crrt';
+  const isCRRT = val === 'trough-15-25-crrt';
+  if (wasCRRT !== isCRRT && initialAutoRegimenEnabled() && !_doseExplicitlyChosen) {
+    clearInitialMaintenanceRegimenForAutoSelect();
+  }
   document.getElementById('goal-trough-range').value = val;
   const ids = ['10-15','15-20','auc','15-20-hd','15-25-crrt'];
   ids.forEach(id => {
@@ -4559,13 +4571,10 @@ function calcInitialDosing(silent=false) {
   }
   buildLDTableWrapper();
 
-  const suggestion = getInitialRegimenSuggestion(pk);
-  const sugDose = suggestion.dose;
-  const sugTau = suggestion.tau;
-
   const goal = sv('goal-trough-range');
   const isHDGoal = goal === 'trough-15-20-hd';
   const isCRRTGoal = goal === 'trough-15-25-crrt';
+  const {dose: sugDose, tau: sugTau} = getInitialRegimenSuggestion(pk, isCRRTGoal);
   const allowAutoRegimen = initialAutoRegimenEnabled();
   let autoRegimenApplied = false;
   if(!isHDGoal && allowAutoRegimen && !v('initial-dose') && !_doseExplicitlyChosen) {
