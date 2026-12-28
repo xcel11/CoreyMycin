@@ -958,7 +958,7 @@
       <button type="button" data-tab-target="tab-special" onclick="switchTab('tab-special')">Special Populations</button>
     </div>
   </div>
-  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.38</button>
+  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.39</button>
 </div>
 
 <!-- ========================================================
@@ -5410,6 +5410,10 @@ function showChangelogTab(tab) {
 }
 
 const CHANGELOG_SUMMARIES = {
+  '1.39': [
+    'Expanded the Pneumonia menu with Cavitary, Empyema, and a return to general Pneumonia.',
+    'Prevented text highlighting while holding and dragging the Pneumonia button.'
+  ],
   '1.38': [
     'Added browser-based patient data import for MEDITECH screenshots.',
     'Added a manual q36h dosing interval and a Throat culture option.',
@@ -12780,20 +12784,23 @@ refreshAllDateButtonLabels();
     </div>
     <div class="changelog-body">
       <div class="changelog-section active" data-section="current">
-        <span class="changelog-version">Version 1.38</span>
+        <span class="changelog-version">Version 1.39</span>
         <p>Changes added in this version:</p>
         <ul>
-          <li>Added an Import button in the Patient Data section of Initial Dosing and Follow-Up. Capture a shared tab or window, paste a screenshot, or choose an image.</li>
-          <li>Reuse the shared tab or window for later captures until Stop Sharing is clicked. OCR runs in the browser, and extracted values are reviewed before they fill the patient fields.</li>
-          <li>Recognizes both the My Widget sidebar and Patient View layouts in MEDITECH. Reads compact height and weight fields, sex from the header, and SCr with the collection date when visible. Conflicting SCr results are left for manual entry.</li>
-          <li>Added a manual 36-hour maintenance interval in Initial Dosing and for the current and new regimens in Follow-Up.</li>
-          <li>Added Throat next to Sputum in both culture menus. It supports pending, no growth to date, entered results, and repeat cultures.</li>
-          <li>Added Add peak beside Level Draw Date for the Follow-Up 10–15 and 15–20 trough goals. Enter the measured peak above the measured trough to estimate pharmacokinetics and the true trough from two levels.</li>
-          <li>Kept future Level Draw Times in the trough workflow focused on the next trough.</li>
-          <li>Added a Reference AUC24 result to the two-point PK results. Select the box to include the estimate in the assessment while keeping the trough goal.</li>
+          <li>Added Cavitary and Empyema to the Pneumonia menu in Initial Dosing and Follow-Up. The note uses “cavitary pneumonia” and “empyema.”</li>
+          <li>Choose Pneumonia from the same menu to clear the subtype while keeping pneumonia selected and updating the note.</li>
+          <li>Holding and dragging the Pneumonia button to select a menu option no longer highlights text.</li>
         </ul>
       </div>
       <div class="changelog-section" data-section="history">
+        <div class="changelog-entry">
+          <span class="changelog-version">Version 1.39</span>
+          <ul>
+            <li>Added Cavitary and Empyema to the Pneumonia menu in Initial Dosing and Follow-Up. The note uses “cavitary pneumonia” and “empyema.”</li>
+            <li>Choose Pneumonia from the same menu to clear the subtype while keeping pneumonia selected and updating the note.</li>
+            <li>Holding and dragging the Pneumonia button to select a menu option no longer highlights text.</li>
+          </ul>
+        </div>
         <div class="changelog-entry">
           <span class="changelog-version">Version 1.38</span>
           <ul>
