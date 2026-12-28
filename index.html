@@ -7019,7 +7019,7 @@ function getCultureVigiText() {
       else parts.push(label + ': pending');
     });
   });
-  if (allSelected.includes('MRSA swab')) addMrsaSwabVigiParts(parts, _cultStatus, _cultExtraCounts);
+  if (allSelected.includes('MRSA swab')) addMrsaSwabVigiParts(parts, _cultStatus, _cultExtraCounts, false);
   return parts.length ? 'Micro: ' + parts.join(', ') : '';
 }
 
@@ -7068,13 +7068,17 @@ function mrsaSwabAssessmentText(statusStore, extraStore) {
   return entries.join('. ') + '. ';
 }
 
-function addMrsaSwabVigiParts(parts, statusStore, extraStore) {
+function addMrsaSwabVigiParts(parts, statusStore, extraStore, isFu) {
+  let addCaveat = blocksDeEscalationPrompt(_cultureButtonGroup(isFu), isFu ? 'fu-indication' : 'n-indication');
   const base = statusStore && statusStore['MRSA swab'];
   const extras = Array.isArray(extraStore && extraStore['MRSA swab']) ? extraStore['MRSA swab'] : [];
   const addPart = (label, st) => {
     if (!st) return;
-    if (st.status === 'NEG') parts.push(label + ': neg');
-    else if (st.status === 'POS') parts.push(label + ': pos');
+    if (st.status === 'NEG') {
+      const caveat = addCaveat ? ' (should not be used to justify de-escalation for cavitary pneumonia or empyema)' : '';
+      parts.push(label + ': neg' + caveat);
+      addCaveat = false;
+    } else if (st.status === 'POS') parts.push(label + ': pos');
     else parts.push(label + ': pending');
   };
   addPart(extras.length ? 'MRSA swab #1' : 'MRSA swab', base || (extras.length ? {status:'P'} : null));
@@ -9888,7 +9892,7 @@ function getFuCultureVigiText() {
       else parts.push(label + ': pending');
     });
   });
-  if (allSelected.includes('MRSA swab')) addMrsaSwabVigiParts(parts, _fuCultStatus, _fuCultExtraCounts);
+  if (allSelected.includes('MRSA swab')) addMrsaSwabVigiParts(parts, _fuCultStatus, _fuCultExtraCounts, true);
   return parts.length ? 'Micro: ' + parts.join(', ') : '';
 }
 
