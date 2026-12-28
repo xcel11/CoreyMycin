@@ -5598,6 +5598,8 @@ const PNEUMONIA_OPTIONS = [
   {short:'HAP', label:'hospital-acquired pneumonia'},
   {short:'CAP', label:'community-acquired pneumonia'},
   {short:'Aspiration', label:'aspiration pneumonia'},
+  {short:'Cavitary', label:'cavitary pneumonia'},
+  {short:'Empyema', label:'empyema'},
   {short:'Pneumonia', label:'pneumonia'}
 ];
 let _pneumoniaHoldTimer = null;
@@ -5610,7 +5612,7 @@ function ensurePneumoniaWheel() {
   wheel = document.createElement('div');
   wheel.id = 'pneumonia-wheel';
   wheel.className = 'pneumonia-wheel';
-  const radius = 58;
+  const radius = 62;
   PNEUMONIA_OPTIONS.forEach((opt, idx) => {
     const angle = (-90 + (360 / PNEUMONIA_OPTIONS.length) * idx) * Math.PI / 180;
     const x = Math.cos(angle) * radius;
