@@ -846,6 +846,8 @@
   .vir-mgmt-row .mini-label { font-size:.74em; font-weight:700; color:#7b241c; text-transform:uppercase; letter-spacing:.02em; }
   .vir-mgmt-row .cult-status-btn.active { background:#c0392b; border-color:#c0392b; color:#fff; box-shadow:0 0 0 2px rgba(192,57,43,.16); }
   .vir-btn.active-warn { background:#c0392b; border-color:#c0392b; color:#fff; }
+  #fu-extra-randoms:not(.can-undo-random) .fu-undo-random { display:none; }
+  .fu-undo-random::before { content:"↶"; font-size:1.2em; line-height:1; margin-right:4px; }
   .dose-pick-btn { padding:1px 7px !important; font-size:.72em !important; min-width:0 !important; }
   .dose-col { display:flex; flex-direction:column; align-items:center; gap:2px; }
   .mgkg-lbl { font-size:.7em; color:#888; font-style:italic; white-space:nowrap; min-height:.9em; letter-spacing:.01em; }
@@ -10916,9 +10918,10 @@ function addFuRandomLevel() {
   row.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px solid #d6dbdf';
   row.innerHTML = `
     <div class="fg">
-      <div style="display:flex;align-items:center;gap:6px">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <label>Random Level Draw - Date</label>
         <button type="button" class="cult-duplicate-remove" title="Remove random level" aria-label="Remove random level">&times;</button>
+        <button type="button" class="sel-btn dose-pick-btn active-warn fu-undo-random" title="Return to trough mode and hide all additional random levels" onclick="toggleFuRandomLevel()">Change to trough</button>
       </div>
       <input type="hidden" id="${id}-date">
       <div class="utog" style="flex-wrap:wrap">
@@ -10945,7 +10948,7 @@ function addFuRandomLevel() {
   };
   document.getElementById('fu-extra-randoms').append(row);
   refreshRelativeDateButtons(id + '-date');
-  row.querySelector('.utog button').focus();
+  row.querySelector('.utog button').focus({preventScroll:true});
 }
 
 function fuRandomHours(id) {
@@ -10971,6 +10974,7 @@ let _fuRandomLevel = false;
 function toggleFuRandomLevel() {
   _fuRandomLevel = !_fuRandomLevel;
   updateFuNote();
+  if (!_fuRandomLevel) document.getElementById('fu-random-level-btn').focus();
 }
 
 let _fuAddPeak = false;
@@ -11021,7 +11025,9 @@ function updateFuGoalMode() {
   const randomButton = document.getElementById('fu-random-level-btn');
   randomButton.style.display = canSwitchLevel ? '' : 'none';
   randomButton.textContent = _fuRandomLevel ? 'Change to trough' : 'Change to random';
-  randomButton.classList.toggle('active', _fuRandomLevel);
+  randomButton.classList.toggle('active-warn', _fuRandomLevel);
+  randomButton.classList.toggle('fu-undo-random', _fuRandomLevel);
+  document.getElementById('fu-extra-randoms').classList.toggle('can-undo-random', _fuRandomLevel);
   const allowAddPeak = canFuAddPeak();
   if (!allowAddPeak) {
     _fuAddPeak = false;
