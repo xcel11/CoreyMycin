@@ -11601,7 +11601,7 @@ function updateFuStartLevelPreview() {
     box.textContent = '';
     box.dataset.level = '';
   };
-  if (!_fuChangeRegimenMode || _fuPulseMode || isFuHDGoal()) {
+  if (!_fuChangeRegimenMode || isFuHDGoal()) {
     hideBox();
     return;
   }
@@ -11613,6 +11613,8 @@ function updateFuStartLevelPreview() {
     // Project from the later selected sample with no intervening doses.
     return showFuStartLevel(box, drawLevel * Math.exp(-ke * hours));
   }
+  // A planned pulse can use measured elimination, but not a steady-state projection.
+  if (_fuPulseMode) return hideBox();
   const isAUC = sv('fu-goal-val') === 'auc';
   const baseResult = isAUC ? _fuAucResult : _sstResult;
   const currDose = parseFloat(sv('sst-dose'));
