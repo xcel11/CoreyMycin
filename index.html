@@ -10957,17 +10957,19 @@ function fuRandomHours(id) {
   return dtHoursDiff(sv('sst-dose-date'), 'sst-dose-time', sv(id + '-date'), id + '-time');
 }
 
-function extraFuRandomNote() {
-  const lines = [];
-  for (const {id} of document.getElementById('fu-extra-randoms').children) {
-    const level = v(id + '-value');
-    if (!Number.isFinite(level) || level < 0) continue;
-    const raw = sv(id + '-time');
-    const time = /^(?:[01]\d|2[0-3])[0-5]\d$/.test(raw) ? raw.slice(0,2) + ':' + raw.slice(2) : '__________';
-    const hours = fuRandomHours(id);
-    lines.push(`Random level = ${fmt(level, 1)} mcg/mL at ${time} on ${fmtDate(sv(id + '-date'))}${hours > 0 ? `, ${fmt(hours, 1)} hours after the last dose started` : ''}.`);
+function fuRandomLevelSentence(id, value) {
+  const raw = sv(id + '-time');
+  const time = /^(?:[01]\d|2[0-3])[0-5]\d$/.test(raw) ? raw.slice(0,2) + ':' + raw.slice(2) : '__________';
+  const result = `Random level = ${value} mcg/mL at ${time} on ${fmtDate(sv(id + '-date'))}`;
+  if (isFuHDGoal()) return result + '.';
+  const hours = fuRandomHours(id);
+  if (_sstPulseMode) {
+    const duration = fmt(hours, 1);
+    const article = /^(8|11|18|8[0-9])\./.test(duration) ? 'an' : 'a';
+    const timing = hours > 0 ? `${article} ${duration}-hour` : 'a __________';
+    return `${result}, and was ${timing} level.`;
   }
-  return lines;
+  return hours > 0 ? `${result}, ${fmt(hours, 1)} hours after the last dose started.` : result + '.';
 }
 
 let _fuRandomLevel = false;
@@ -12326,12 +12328,10 @@ function updateFuNote() {
   if (fuMriFollowupText) assessmentContext += fuMriFollowupText;
   assessmentContext += buildCultSentence();
   const trueTroughStr = (_sstResult && !isNaN(_sstResult.troughExt)) ? fmt(_sstResult.troughExt) : '__________';
-  const fuMeasuredLevelLabel = (_fuRandomLevel || _sstPulseMode || isHD) ? 'Random level' : 'Trough';
-  const troughAssessmentText = _fuRandomLevel
-    ? `Random level = ${troughValStr} mcg/mL at ${/^\d{4}$/.test(sv('sst-level-time')) ? troughTime : '__________'} on ${troughDate}${sstTimeHrs > 0 ? `, ${fmt(sstTimeHrs, 1)} hours after the last dose started` : ''}.`
-    : isHD
-    ? `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}.`
-    : `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}, and was ${troughTiming} level.${(_fuPulseMode || _sstPulseMode || isCRRT) ? '' : ` True trough = ${trueTroughStr} mcg/mL.`}`;
+  const randomDraw = _fuRandomLevel || _sstPulseMode || isHD;
+  const troughAssessmentText = randomDraw
+    ? fuRandomLevelSentence('sst-level', troughValStr)
+    : `Trough = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}, and was ${troughTiming} level.${(_fuPulseMode || isCRRT) ? '' : ` True trough = ${trueTroughStr} mcg/mL.`}`;
   note += `${assessmentContext}\n\n`;
   if (twoPointTrough) {
     const peak = v('fu-auc-peak');
@@ -12355,7 +12355,12 @@ function updateFuNote() {
     }
   } else if (!isPriorRegimen) {
     const levels = [troughAssessmentText];
-    if (_fuRandomLevel || _sstPulseMode || isHD) levels.push(...extraFuRandomNote());
+    if (randomDraw) {
+      for (const {id} of document.getElementById('fu-extra-randoms').children) {
+        const level = v(id + '-value');
+        if (Number.isFinite(level) && level >= 0) levels.push(fuRandomLevelSentence(id, fmt(level, 1)));
+      }
+    }
     note += levels.join('\n') + '\n\n';
   }
 
