@@ -4954,6 +4954,7 @@ function resetFuDosing() {
   autoSelectFuNextPeakDose(true);
 
   _sstResult = null;
+  _fuRandomPk = null;
   updateFuChangeRegimenUI();
   updateSSTNewDoseDisplay();
   updateFuNote();
@@ -4991,6 +4992,7 @@ function resetAllEntries() {
   _fuPulseReasonMode = 'clearance';
   _fuChangeRegimenMode = false;
   _sstResult = null;
+  _fuRandomPk = null;
   _fuAucResult = null;
   _fuAucPeakInaccurate = false;
   _fuAucPeakFallbackReason = '';
@@ -8745,6 +8747,7 @@ function calcSSTAuto() {
   const pk = getFuPatientPK() || getPatientPK();
   const dose = v('sst-dose'), tau = parseFloat(sv('sst-interval')), levelMeas = v('sst-level');
   const t = isFuPreCrrtRegimen() ? NaN : dtHoursDiff(sv('sst-dose-date'), 'sst-dose-time', sv('sst-level-date'), 'sst-level-time');
+  _fuRandomPk = null;
   const randomDraw = _fuRandomLevel || _sstPulseMode || isFuHDGoal();
   const hasValidTimeToLevel = randomDraw ? fuRandomHours('sst-level') > 0 : t > 0;
   if (randomDraw) {
@@ -8757,6 +8760,7 @@ function calcSSTAuto() {
   if (randomDraw) {
     _sstResult = null;
     const estimate = calcFuRandomPair(pk, dose);
+    if (estimate && !estimate.pending) _fuRandomPk = estimate;
     updateSSTNewDoseDisplay();
     return estimate;
   }
@@ -8834,6 +8838,7 @@ function resetSST() {
   const chartEl = document.getElementById('chart-sst');
   if (chartEl) chartEl.style.display = 'none';
   _sstResult = null;
+  _fuRandomPk = null;
 }
 
 // =====================================================
@@ -10987,6 +10992,7 @@ function autoCalcSSTLevelDraw() {
 
 // ---- SST results storage & new dose projections ----
 let _sstResult = null;
+let _fuRandomPk = null;
 let _fuAucResult = null;
 let fuRandomRowId = 0;
 function addFuRandomLevel() {
@@ -11157,7 +11163,8 @@ function calcFuRandomPair(pk, dose) {
     ri('Time between levels', fmt(gap, 2), 'hrs') +
     (vd > 0 ? ri('Population Vd', fmt(vd, 1), 'L') + ri('Estimated clearance', fmt(clv, 2), 'L/hr') : '') +
     `<div style="flex-basis:100%;font-size:.82em">${label}. Assumes no intervening dose or dialysis and stable clearance.</div>`;
-  return {label, ke, halflife, vd, clv};
+  const drawMs = dtToMs(sv(late.id + '-date'), late.id + '-time');
+  return {label, ke, halflife, vd, clv, drawMs, drawLevel: late.level};
 }
 
 function fuRandomHours(id) {
@@ -11588,9 +11595,17 @@ function updateFuStartLevelPreview() {
     box.textContent = '';
     box.dataset.level = '';
   };
-  if (_fuRandomLevel || !_fuChangeRegimenMode || _fuPulseMode || isFuHDGoal()) {
+  if (!_fuChangeRegimenMode || _fuPulseMode || isFuHDGoal()) {
     hideBox();
     return;
+  }
+  if (_fuRandomLevel || _sstPulseMode) {
+    if (!_fuRandomPk || !sv('fu-first-dose') || !/^(?:[01]\d|2[0-3])[0-5]\d$/.test(sv('fu-first-dose-time'))) return hideBox();
+    const {ke, drawMs, drawLevel} = _fuRandomPk;
+    const hours = (dtToMs(sv('fu-first-dose'), 'fu-first-dose-time') - drawMs) / 3600000;
+    if (!Number.isFinite(hours) || hours < 0) return hideBox();
+    // Project from the later selected sample with no intervening doses.
+    return showFuStartLevel(box, drawLevel * Math.exp(-ke * hours));
   }
   const isAUC = sv('fu-goal-val') === 'auc';
   const baseResult = isAUC ? _fuAucResult : _sstResult;
@@ -11636,6 +11651,10 @@ function updateFuStartLevelPreview() {
     hideBox();
     return;
   }
+  showFuStartLevel(box, level);
+}
+
+function showFuStartLevel(box, level) {
   const {bg, col} = ldLevelColor(level);
   box.style.display = '';
   box.style.background = bg;
