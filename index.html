@@ -11200,7 +11200,7 @@ let _fuIncludeReferenceAuc = false;
 
 function canFuAddPeak() {
   const goal = sv('fu-goal-val');
-  return (goal === 'trough-10-15' || goal === 'trough-15-20') && !_fuRandomLevel && !_sstPulseMode && !_fuPulseMode;
+  return (!goal || goal === 'trough-10-15' || goal === 'trough-15-20') && !_fuRandomLevel && !_sstPulseMode && !_fuPulseMode;
 }
 
 function usesFuTwoPointTrough() {
@@ -12189,10 +12189,25 @@ function updateFuNote() {
   syncFuNextTroughAutoCalc();
   syncFuNextPeakAutoCalc();
   updateFuGoalMode();
+  // Calculate from the current order and draws independently of note eligibility.
+  const fuGoal = sv('fu-goal-val');
+  const isAUC = fuGoal === 'auc';
+  const isHD = fuGoal === 'trough-15-20-hd';
+  const isCRRT = fuGoal === 'trough-15-25-crrt';
+  const isRRT = isHD || isCRRT;
+  const isPriorRegimen = isFuPreCrrtRegimen();
+  const twoPointTrough = usesFuTwoPointTrough();
+  let randomPk;
+  if (isAUC || twoPointTrough) calcFuAucAuto(twoPointTrough);
+  else randomPk = calcSSTAuto();
   const preview = document.getElementById('fu-note-preview');
   if (!preview) return;
   if (_fuEditMode) return;
   updateFuDeEscalationPrompt();
+  if (!fuGoal) {
+    renderFuNote(GOAL_REQUIRED_NOTE_PROMPT);
+    return;
+  }
 
   // Prefer FU patient bar data, but fall back to shared Initial Dosing patient data.
   const pk = getFuPatientPK() || getPatientPK();
@@ -12215,20 +12230,6 @@ function updateFuNote() {
 
   // Day of Therapy and Goal
   const dot = (document.getElementById('fu-dot') || {}).value || '__________';
-  const fuGoal = sv('fu-goal-val');
-  if (!fuGoal) {
-    renderFuNote(GOAL_REQUIRED_NOTE_PROMPT);
-    return;
-  }
-  const isAUC = fuGoal === 'auc';
-  const isHD = fuGoal === 'trough-15-20-hd';
-  const isCRRT = fuGoal === 'trough-15-25-crrt';
-  const isRRT = isHD || isCRRT;
-  const isPriorRegimen = isFuPreCrrtRegimen();
-  const twoPointTrough = usesFuTwoPointTrough();
-  let randomPk;
-  if (isAUC || twoPointTrough) calcFuAucAuto(twoPointTrough);
-  else randomPk = calcSSTAuto();
   const fuLevelPk = isAUC ? _fuAucResult : _sstResult;
   const fuPkKeVal = (fuLevelPk && !isNaN(fuLevelPk.ke)) ? fmt(fuLevelPk.ke, 4) : keVal;
   const fuPkHlRaw = fuLevelPk
