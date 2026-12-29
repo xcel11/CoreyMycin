@@ -1592,6 +1592,29 @@
                   <button type="button" class="cult-status-btn" id="vir-monitor-btn-patient" onclick="toggleVirManagement('monitor')">Monitor only</button>
                 </div>
               </div>
+              <div class="fg" style="flex-basis:100%">
+                <button type="button" id="n-report-random" class="sel-btn" aria-expanded="false" aria-controls="n-random-fields" onclick="toggleInitialRandomReport()">Report random</button>
+                <div id="n-random-fields" hidden>
+                  <div class="fg" style="margin-top:8px">
+                    <label>Random Level Draw - Date</label>
+                    <input type="hidden" id="n-random-date">
+                    <div class="utog" style="flex-wrap:wrap">
+                      <button type="button" id="n-random-date-btn-prev" onclick="setLevelDate('n-random-date',-1)">Yesterday</button>
+                      <button type="button" id="n-random-date-btn-today" onclick="setLevelDate('n-random-date',0)">Today</button>
+                      <button type="button" id="n-random-date-btn-tmrw" onclick="setLevelDate('n-random-date',1)">Tomorrow</button>
+                      <button type="button" id="n-random-date-btn-plus2" onclick="setLevelDate('n-random-date',2)">+2 Days</button>
+                      <button type="button" id="n-random-date-btn-cal" class="cal-icon-btn" onclick="openCustomDate('n-random-date')" title="Custom date">Cal</button>
+                      <input type="date" id="n-random-date-input" class="custom-date-inp" oninput="applyCustomDate('n-random-date')">
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+                    <div class="fg"><label for="n-random-time">Random Level Draw - Time</label>
+                      <input type="text" id="n-random-time" inputmode="numeric" maxlength="4" placeholder="0000" style="width:70px;letter-spacing:2px" oninput="updateNote()"></div>
+                    <div class="fg"><label for="n-random-value">Measured Random Level</label>
+                      <input type="number" id="n-random-value" min="0" step="0.1" placeholder="mcg/mL" style="width:95px" oninput="updateNote()"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3017,6 +3040,7 @@ function syncPatientUnitButtons(htUnit, wtUnit) {
 function applyPatientHistoryRecord(rec) {
   document.getElementById('fu-extra-randoms').replaceChildren();
   if (!rec) return;
+  resetInitialRandomReport();
   _patientHistorySuppress = true;
   syncPatientUnitButtons(rec.htUnit, rec.wtUnit);
   set('age', rec.age); set('scr', rec.scr); set('height', rec.height); set('weight', rec.weight);
@@ -4820,6 +4844,7 @@ function fillTestData() {
 }
 
 function resetInitialDosing() {
+  resetInitialRandomReport();
   _initialPatientValidationActive = false;
   _patientIdentityClearEnabled = false;
   set('initial-calc-method', 'vancopk');
@@ -5872,6 +5897,33 @@ function toggleAbx(btn) {
     btn.classList.remove('active-warn');
   }
   updateNote();
+}
+
+function toggleInitialRandomReport(open = document.getElementById('n-random-fields').hidden) {
+  const button = document.getElementById('n-report-random');
+  button.classList.toggle('active', open);
+  button.setAttribute('aria-expanded', String(open));
+  document.getElementById('n-random-fields').hidden = !open;
+  updateNote();
+}
+
+function resetInitialRandomReport() {
+  set('n-random-value', '');
+  set('n-random-time', '');
+  set('n-random-date', '');
+  set('n-random-date-input', '');
+  document.getElementById('n-random-date-input').style.display = 'none';
+  document.getElementById('n-random-date-btn-cal').textContent = 'Cal';
+  document.querySelectorAll('#n-random-fields button').forEach(btn => btn.classList.remove('active'));
+  toggleInitialRandomReport(false);
+}
+
+function initialRandomReport() {
+  const level = v('n-random-value');
+  if (document.getElementById('n-random-fields').hidden || !Number.isFinite(level) || level < 0) return '';
+  const raw = sv('n-random-time');
+  const time = /^(?:[01]\d|2[0-3])[0-5]\d$/.test(raw) ? raw.slice(0,2) + ':' + raw.slice(2) : '__________';
+  return `Random level = ${fmt(level, 1)} mcg/mL at ${time} on ${fmtDate(sv('n-random-date'))}.`;
 }
 
 function toggleNephroExtra() {
@@ -8150,6 +8202,7 @@ function updateNote() {
   const sig = getSavedSignature();
   if (sig) note += `\n${sig}\n`;
   note += `Extension ${ext}`;
+  note = insertAssessmentComment(note, initialRandomReport());
   note = insertPlanItem(note, virPlanSentence());
   if (_initialDeEscalationComment && deEscalationPromptEligible(_cultStatus, 'indication-btn-group', 'n-indication')) {
     note = insertAssessmentComment(note, deEscalationRecommendationSentence(_cultStatus, 'indication-btn-group', 'n-indication'));
