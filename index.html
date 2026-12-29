@@ -1945,7 +1945,8 @@
           <div id="fu-sst-level-timing">
           <div class="fg" style="margin-top:10px">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <label id="sst-level-date-label">Level Draw - Date</label>
+              <label id="sst-level-date-label">Trough Draw - Date</label>
+              <button type="button" id="fu-random-level-btn" class="sel-btn dose-pick-btn" style="display:none" onclick="toggleFuRandomLevel()">Change to random</button>
               <button type="button" id="fu-add-peak-btn" class="sel-btn dose-pick-btn" aria-pressed="false" aria-controls="fu-auc-timing" style="display:none" onclick="toggleFuAddPeak()">Add peak</button>
             </div>
             <input type="hidden" id="sst-level-date">
@@ -1960,11 +1961,11 @@
           </div>
           <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px">
               <div class="fg">
-                <label id="sst-level-time-label">Level Draw - Time</label>
+                <label id="sst-level-time-label">Trough Draw - Time</label>
                 <input type="text" id="sst-level-time" maxlength="4" placeholder="0000" style="width:70px;letter-spacing:2px" oninput="clearSSTLevelAutoCalc();updateFuNote()">
               </div>
               <div class="fg" id="fu-sst-single-level">
-                <label id="sst-measured-level-label">Measured Level</label>
+                <label id="sst-measured-level-label">Measured Trough</label>
                 <input type="number" id="sst-level" step="0.1" min="0" placeholder="mcg/mL" style="-webkit-appearance:none;-moz-appearance:textfield;width:95px" oninput="updateFuNote()">
               </div>
           </div>
@@ -3212,6 +3213,7 @@ function clearFuGoalSelection() {
   const goal = document.getElementById('fu-goal-val');
   if (goal) goal.value = '';
   _fuGoalTransition = null;
+  _fuRandomLevel = false;
   _fuAddPeak = false;
   _fuIncludeReferenceAuc = false;
   _fuAucPeakInaccurate = false;
@@ -4830,6 +4832,7 @@ function resetInitialDosing() {
 // TROUGH F/U - CLEAR & TEST
 // =====================================================
 function resetFuDosing() {
+  _fuRandomLevel = false;
   _fuAddPeak = false;
   _fuIncludeReferenceAuc = false;
   _fuPreCrrtRegimen = false;
@@ -8657,8 +8660,16 @@ function calcSSTAuto() {
   const pk = getFuPatientPK() || getPatientPK();
   const dose = v('sst-dose'), tau = parseFloat(sv('sst-interval')), levelMeas = v('sst-level');
   const t = isFuPreCrrtRegimen() ? NaN : dtHoursDiff(sv('sst-dose-date'), 'sst-dose-time', sv('sst-level-date'), 'sst-level-time');
-  const hasValidTimeToLevel = !isNaN(t) && t > 0;
+  const timingComplete = ['sst-dose-time', 'sst-level-time'].every(id => /^\d{4}$/.test(sv(id)));
+  const hasValidTimeToLevel = !isNaN(t) && t > 0 && (!_fuRandomLevel || timingComplete);
   document.getElementById('sst-t-to-level').textContent = hasValidTimeToLevel ? fmt(t, 2) + ' hrs' : '-';
+  // A random draw documents the prior regimen without assuming steady state.
+  if (_fuRandomLevel) {
+    _sstResult = null;
+    document.getElementById('sst-pk-results').textContent = 'Steady-state trough estimation is unavailable for random levels.';
+    updateSSTNewDoseDisplay();
+    return;
+  }
   if (!pk || isNaN(dose) || !dose || isNaN(tau) || !tau || isNaN(levelMeas) || !levelMeas) {
     document.getElementById('sst-pk-results').innerHTML = '';
     _sstResult = null;
@@ -8713,6 +8724,7 @@ function calcSST() {
 }
 
 function resetSST() {
+  _fuRandomLevel = false;
   document.querySelectorAll('#sst-dose-btn-group .sel-btn').forEach(b => b.classList.remove('active'));
   const nb = document.getElementById('sst-dose-none-btn');
   if (nb) nb.classList.add('active');
@@ -10885,12 +10897,18 @@ function autoCalcSSTLevelDraw() {
 // ---- SST results storage & new dose projections ----
 let _sstResult = null;
 let _fuAucResult = null;
+let _fuRandomLevel = false;
+function toggleFuRandomLevel() {
+  _fuRandomLevel = !_fuRandomLevel;
+  updateFuNote();
+}
+
 let _fuAddPeak = false;
 let _fuIncludeReferenceAuc = false;
 
 function canFuAddPeak() {
   const goal = sv('fu-goal-val');
-  return (goal === 'trough-10-15' || goal === 'trough-15-20') && !_sstPulseMode && !_fuPulseMode;
+  return (goal === 'trough-10-15' || goal === 'trough-15-20') && !_fuRandomLevel && !_sstPulseMode && !_fuPulseMode;
 }
 
 function usesFuTwoPointTrough() {
@@ -10928,6 +10946,12 @@ function updateFuGoalMode() {
   const isHD = fuGoal === 'trough-15-20-hd';
   const isCRRT = fuGoal === 'trough-15-25-crrt';
   const hasNewOrder = hasFuChangeRegimen();
+  const canSwitchLevel = !isAUC && !isHD && !isCRRT && !_sstPulseMode;
+  if (!canSwitchLevel) _fuRandomLevel = false;
+  const randomButton = document.getElementById('fu-random-level-btn');
+  randomButton.style.display = canSwitchLevel ? '' : 'none';
+  randomButton.textContent = _fuRandomLevel ? 'Change to trough' : 'Change to random';
+  randomButton.classList.toggle('active', _fuRandomLevel);
   const allowAddPeak = canFuAddPeak();
   if (!allowAddPeak) {
     _fuAddPeak = false;
@@ -10968,12 +10992,11 @@ function updateFuGoalMode() {
   if (currentIntervalLabel) currentIntervalLabel.textContent = isHD ? 'HD Schedule' : (isCRRT && !isPriorRegimen ? 'CRRT Interval' : 'Interval');
   const newIntervalLabel = document.getElementById('fu-new-interval-label');
   if (newIntervalLabel) newIntervalLabel.textContent = isHD ? 'HD Schedule' : (isCRRT ? 'CRRT Interval' : 'Interval');
-  const levelDateLabel = document.getElementById('sst-level-date-label');
-  if (levelDateLabel) levelDateLabel.textContent = isHD ? 'Random Level Draw - Date' : (_fuAddPeak ? 'Trough Draw - Date' : 'Level Draw - Date');
-  const levelTimeLabel = document.getElementById('sst-level-time-label');
-  if (levelTimeLabel) levelTimeLabel.textContent = isHD ? 'Random Level Draw - Time' : (_fuAddPeak ? 'Trough Draw - Time' : 'Level Draw - Time');
-  const measuredLevelLabel = document.getElementById('sst-measured-level-label');
-  if (measuredLevelLabel) measuredLevelLabel.textContent = isHD ? 'Measured Random Level' : (_fuAddPeak ? 'Measured Trough' : 'Measured Level');
+  const randomDraw = isHD || _sstPulseMode || _fuRandomLevel;
+  const levelName = randomDraw ? 'Random Level' : 'Trough';
+  document.getElementById('sst-level-date-label').textContent = levelName + ' Draw - Date';
+  document.getElementById('sst-level-time-label').textContent = levelName + ' Draw - Time';
+  document.getElementById('sst-measured-level-label').textContent = 'Measured ' + levelName;
   const fuRenalBtnGroup = document.getElementById('fu-renal-btn-group');
   const fuRrtRenalRow = document.getElementById('fu-rrt-renal-row');
   const fuRrtRenalLabel = document.getElementById('fu-rrt-renal-label');
@@ -11008,6 +11031,10 @@ function updateFuGoalMode() {
   if (title) title.textContent = (isAUC || _fuAddPeak) ? 'Steady-State Peak and Trough' : (isHD ? 'HD Random Level Follow-Up' : (isCRRT ? 'CRRT Level Follow-Up' : 'Steady-State Trough'));
   const subtitle = document.getElementById('fu-sst-subtitle');
   if (subtitle) subtitle.innerHTML = (isAUC || _fuAddPeak) ? 'Current Order &amp; Peak/Trough Levels' : (isHD ? 'Current Post-HD Order &amp; Measured Random Level' : (isPriorRegimen ? 'Order before CRRT' : 'Current Order &amp; Measured Level'));
+  if (randomDraw && !isHD) {
+    if (title) title.textContent = 'Random Level Follow-Up';
+    if (subtitle) subtitle.textContent = 'Prior Regimen & Measured Random Level';
+  }
   const single = document.getElementById('fu-sst-single-level');
   if (single) single.style.display = isAUC ? 'none' : '';
   const aucLevels = document.getElementById('fu-auc-levels');
@@ -11246,7 +11273,7 @@ function updateSSTNewDoseDisplay() {
   const baseResult = isAUC ? _fuAucResult : _sstResult;
   const newDose = parseFloat(sv('fu-new-dose'));
   const newTau  = parseFloat(sv('fu-new-interval'));
-  if (!_fuChangeRegimenMode || isNaN(newDose) || isNaN(newTau)) {
+  if (_fuRandomLevel || !_fuChangeRegimenMode || isNaN(newDose) || isNaN(newTau)) {
     el.style.display = 'none';
     el.innerHTML = '';
     return;
@@ -11279,7 +11306,7 @@ function updateFuStartLevelPreview() {
     box.textContent = '';
     box.dataset.level = '';
   };
-  if (!_fuChangeRegimenMode || _fuPulseMode || isFuHDGoal()) {
+  if (_fuRandomLevel || !_fuChangeRegimenMode || _fuPulseMode || isFuHDGoal()) {
     hideBox();
     return;
   }
@@ -12179,7 +12206,7 @@ function updateFuNote() {
   note += twoPointTrough && !_sstResult ? 'Two-point pharmacokinetic estimate pending.\n'
     : isHD ? `Estimated pharmacokinetic parameters are: HD\n`
     : (isCRRT ? `Estimated pharmacokinetic parameters are: CRRT\n`
-      : `Estimated pharmacokinetic parameters are: Ke = ${fuPkKeVal} hours-1, half-life = ${fuPkHlVal} hours, and volume of distribution = ${fuPkVdVal} liters (${fuPkVdKgVal} L/kg)\n`);
+      : `${_fuRandomLevel ? 'Population-based' : 'Estimated'} pharmacokinetic parameters are: Ke = ${fuPkKeVal} hours-1, half-life = ${fuPkHlVal} hours, and volume of distribution = ${fuPkVdVal} liters (${fuPkVdKgVal} L/kg)\n`);
   if (vigiCultureText) note += `${vigiCultureText}\n`;
   note += '\n';
 
@@ -12202,6 +12229,8 @@ function updateFuNote() {
     }
   } else if (_sstPulseMode) {
     assessmentContext += `Patient is currently receiving vancomycin pulse dosing per random levels due to ${pulseReasonPhrase(_sstPulseReasonMode)}. `;
+  } else if (_fuRandomLevel) {
+    if (currDoseRaw && currIntervalRaw) assessmentContext += `Prior to the random level, the patient received vancomycin ${currDoseDisplay} mg IV ${currIntervalDisplay}. `;
   } else {
     assessmentContext += `Patient is currently receiving vancomycin ${currDoseDisplay} mg IV ${currIntervalDisplay}. `;
   }
@@ -12212,8 +12241,10 @@ function updateFuNote() {
   if (fuMriFollowupText) assessmentContext += fuMriFollowupText;
   assessmentContext += buildCultSentence();
   const trueTroughStr = (_sstResult && !isNaN(_sstResult.troughExt)) ? fmt(_sstResult.troughExt) : '__________';
-  const fuMeasuredLevelLabel = (_fuPulseMode || _sstPulseMode || isHD) ? 'Random level' : 'Trough';
-  const troughAssessmentText = isHD
+  const fuMeasuredLevelLabel = (_fuRandomLevel || _sstPulseMode || isHD) ? 'Random level' : 'Trough';
+  const troughAssessmentText = _fuRandomLevel
+    ? `Random level = ${troughValStr} mcg/mL at ${/^\d{4}$/.test(sv('sst-level-time')) ? troughTime : '__________'} on ${troughDate}${sstTimeHrs > 0 ? `, ${fmt(sstTimeHrs, 1)} hours after the last dose started` : ''}.`
+    : isHD
     ? `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}.`
     : `${fuMeasuredLevelLabel} = ${troughValStr} mcg/mL at ${troughTime} on ${troughDate}, and was ${troughTiming} level.${(_fuPulseMode || _sstPulseMode || isCRRT) ? '' : ` True trough = ${trueTroughStr} mcg/mL.`}`;
   note += `${assessmentContext}\n\n`;
