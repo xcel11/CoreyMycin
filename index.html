@@ -867,6 +867,7 @@
     border-color:var(--light-blue); z-index:1;
   }
   .fu-pair-link:hover, .fu-pair-link:focus-within { z-index:2; }
+  .sel-btn.fu-undo-random:hover { border-color:#e67e22; color:#555; }
   .fu-undo-random::before { content:"↶"; font-size:1.2em; line-height:1; margin-right:4px; }
   .dose-pick-btn { padding:1px 7px !important; font-size:.72em !important; min-width:0 !important; }
   .dose-col { display:flex; flex-direction:column; align-items:center; gap:2px; }
@@ -11229,7 +11230,6 @@ function updateFuGoalMode() {
   const randomButton = document.getElementById('fu-random-level-btn');
   randomButton.style.display = canSwitchLevel ? '' : 'none';
   randomButton.textContent = _fuRandomLevel ? 'Change to trough' : 'Change to random';
-  randomButton.classList.toggle('active-warn', _fuRandomLevel);
   randomButton.classList.toggle('fu-undo-random', _fuRandomLevel);
   const allowAddPeak = canFuAddPeak();
   if (!allowAddPeak) {
