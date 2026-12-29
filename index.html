@@ -11113,13 +11113,7 @@ function fuRandomLevelSentence(id, value) {
   const result = `Random level = ${value} mcg/mL at ${time} on ${fmtDate(sv(id + '-date'))}`;
   if (isFuHDGoal()) return result + '.';
   const hours = fuRandomHours(id);
-  if (_sstPulseMode) {
-    const duration = fmt(hours, 1);
-    const article = /^(8|11|18|8[0-9])\./.test(duration) ? 'an' : 'a';
-    const timing = hours > 0 ? `${article} ${duration}-hour` : 'a __________';
-    return `${result}, and was ${timing} level.`;
-  }
-  return hours > 0 ? `${result}, ${fmt(hours, 1)} hours after the last dose started.` : result + '.';
+  return hours > 0 ? `${result}, ${fmt(hours, 1)}-hour level from last dose.` : result + '.';
 }
 
 let _fuRandomLevel = false;
