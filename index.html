@@ -964,6 +964,12 @@
   }
   /* Inputs: keep existing border+shadow focus style, suppress default outline */
   input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+  #clinical-disclaimer { width:min(510px,94vw); padding:0; margin:auto; }
+  #clinical-disclaimer::backdrop { background:rgba(12,32,49,.62); }
+  #clinical-disclaimer label { display:flex; align-items:flex-start; gap:10px; margin:16px 0; font-weight:600; cursor:pointer; }
+  #disclaimer-ack { flex:none; width:17px; height:17px; margin-top:2px; accent-color:var(--blue); }
+  #disclaimer-accept { width:100%; padding:10px; }
+  #disclaimer-accept:disabled { opacity:.55; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -13661,6 +13667,46 @@ refreshAllDateButtonLabels();
   <button type="button" class="ld-lead-option" data-lead="180">+180</button>
   <button type="button" class="ld-lead-option" data-lead="240">+240</button>
 </div>
+
+<dialog id="clinical-disclaimer" class="changelog-panel" aria-labelledby="disclaimer-title" aria-describedby="disclaimer-text">
+  <div class="changelog-head">
+    <h3 id="disclaimer-title">CoreyMycin clinical use disclaimer</h3>
+  </div>
+  <div class="changelog-body">
+    <div id="disclaimer-text">
+      <p>CoreyMycin supports clinical decisions. Its calculations and generated notes may contain errors.</p>
+      <p><strong>You are responsible for every order you place.</strong> Verify the patient data, dose, interval, timing, and monitoring plan. Use your clinical judgment to determine whether each order is appropriate for the patient.</p>
+      <p>To the extent permitted by law, neither CoreyMycin nor its creator accepts liability for clinical decisions, orders, or outcomes resulting from use of the calculator.</p>
+    </div>
+    <label for="disclaimer-ack">
+      <input type="checkbox" id="disclaimer-ack" autocomplete="off">
+      I understand and accept responsibility for reviewing my orders and determining their appropriateness.
+    </label>
+    <button type="button" class="btn btn-blue" id="disclaimer-accept" disabled>I accept and continue</button>
+  </div>
+</dialog>
+<script>
+(() => {
+  const key = 'coreymycin.clinical-disclaimer.v1';
+  const dialog = document.getElementById('clinical-disclaimer');
+  const ack = document.getElementById('disclaimer-ack');
+  const accept = document.getElementById('disclaimer-accept');
+  try {
+    if (localStorage.getItem(key) === 'accepted') return;
+  } catch { /* With storage disabled, ask on each visit. */ }
+  dialog.addEventListener('cancel', event => event.preventDefault());
+  ack.checked = false;
+  ack.addEventListener('change', () => { accept.disabled = !ack.checked; });
+  accept.addEventListener('click', () => {
+    if (!ack.checked) return;
+    try {
+      localStorage.setItem(key, 'accepted');
+    } catch { /* Acceptance still applies to this page. */ }
+    dialog.close();
+  });
+  dialog.showModal();
+})();
+</script>
 
 </body>
 </html>
