@@ -10935,6 +10935,7 @@ function addFuRandomLevel() {
     updateFuNote();
   };
   document.getElementById('fu-extra-randoms').append(row);
+  refreshRelativeDateButtons(id + '-date');
   row.querySelector('.utog button').focus();
 }
 
