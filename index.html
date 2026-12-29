@@ -8664,8 +8664,14 @@ function calcSSTAuto() {
   const pk = getFuPatientPK() || getPatientPK();
   const dose = v('sst-dose'), tau = parseFloat(sv('sst-interval')), levelMeas = v('sst-level');
   const t = isFuPreCrrtRegimen() ? NaN : dtHoursDiff(sv('sst-dose-date'), 'sst-dose-time', sv('sst-level-date'), 'sst-level-time');
-  const timingComplete = ['sst-dose-time', 'sst-level-time'].every(id => /^\d{4}$/.test(sv(id)));
-  const hasValidTimeToLevel = !isNaN(t) && t > 0 && (!_fuRandomLevel || timingComplete);
+  const randomDraw = _fuRandomLevel || _sstPulseMode || isFuHDGoal();
+  const hasValidTimeToLevel = randomDraw ? fuRandomHours('sst-level') > 0 : t > 0;
+  if (randomDraw) {
+    for (const {id} of document.getElementById('fu-extra-randoms').children) {
+      const hours = fuRandomHours(id);
+      document.getElementById(id + '-elapsed').textContent = hours > 0 ? fmt(hours, 2) + ' hrs' : '-';
+    }
+  }
   document.getElementById('sst-t-to-level').textContent = hasValidTimeToLevel ? fmt(t, 2) + ' hrs' : '-';
   // A random draw documents the prior regimen without assuming steady state.
   if (_fuRandomLevel) {
@@ -10929,6 +10935,9 @@ function addFuRandomLevel() {
         <input id="${id}-time" type="text" inputmode="numeric" maxlength="4" placeholder="0000" style="width:70px;letter-spacing:2px" oninput="updateFuNote()"></div>
       <div class="fg"><label for="${id}-value">Measured Random Level</label>
         <input id="${id}-value" type="number" step="0.1" min="0" placeholder="mcg/mL" style="width:95px" oninput="updateFuNote()"></div>
+    </div>
+    <div class="rg" style="margin-top:8px">
+      <div class="ri"><label>Time to level</label><div class="rv" id="${id}-elapsed">-</div></div>
     </div>`;
   row.querySelector('.cult-duplicate-remove').onclick = () => {
     row.remove();
@@ -10939,6 +10948,12 @@ function addFuRandomLevel() {
   row.querySelector('.utog button').focus();
 }
 
+function fuRandomHours(id) {
+  // HD hides the last dose inputs, so never reuse a time from a prior goal.
+  if (isFuHDGoal() || !['sst-dose-time', id + '-time'].every(key => /^(?:[01]\d|2[0-3])[0-5]\d$/.test(sv(key)))) return NaN;
+  return dtHoursDiff(sv('sst-dose-date'), 'sst-dose-time', sv(id + '-date'), id + '-time');
+}
+
 function extraFuRandomNote() {
   const lines = [];
   for (const {id} of document.getElementById('fu-extra-randoms').children) {
@@ -10946,7 +10961,8 @@ function extraFuRandomNote() {
     if (!Number.isFinite(level) || level < 0) continue;
     const raw = sv(id + '-time');
     const time = /^(?:[01]\d|2[0-3])[0-5]\d$/.test(raw) ? raw.slice(0,2) + ':' + raw.slice(2) : '__________';
-    lines.push(`Random level = ${fmt(level, 1)} mcg/mL at ${time} on ${fmtDate(sv(id + '-date'))}.`);
+    const hours = fuRandomHours(id);
+    lines.push(`Random level = ${fmt(level, 1)} mcg/mL at ${time} on ${fmtDate(sv(id + '-date'))}${hours > 0 ? `, ${fmt(hours, 1)} hours after the last dose started` : ''}.`);
   }
   return lines;
 }
