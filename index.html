@@ -846,7 +846,6 @@
   .vir-mgmt-row .mini-label { font-size:.74em; font-weight:700; color:#7b241c; text-transform:uppercase; letter-spacing:.02em; }
   .vir-mgmt-row .cult-status-btn.active { background:#c0392b; border-color:#c0392b; color:#fff; box-shadow:0 0 0 2px rgba(192,57,43,.16); }
   .vir-btn.active-warn { background:#c0392b; border-color:#c0392b; color:#fff; }
-  #fu-extra-randoms:not(.can-undo-random) .fu-undo-random { display:none; }
   .fu-undo-random::before { content:"↶"; font-size:1.2em; line-height:1; margin-right:4px; }
   .dose-pick-btn { padding:1px 7px !important; font-size:.72em !important; min-width:0 !important; }
   .dose-col { display:flex; flex-direction:column; align-items:center; gap:2px; }
@@ -10921,7 +10920,6 @@ function addFuRandomLevel() {
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <label>Random Level Draw - Date</label>
         <button type="button" class="cult-duplicate-remove" title="Remove random level" aria-label="Remove random level">&times;</button>
-        <button type="button" class="sel-btn dose-pick-btn active-warn fu-undo-random" title="Return to trough mode and hide all additional random levels" onclick="toggleFuRandomLevel()">Change to trough</button>
       </div>
       <input type="hidden" id="${id}-date">
       <div class="utog" style="flex-wrap:wrap">
@@ -11029,7 +11027,6 @@ function updateFuGoalMode() {
   randomButton.textContent = _fuRandomLevel ? 'Change to trough' : 'Change to random';
   randomButton.classList.toggle('active-warn', _fuRandomLevel);
   randomButton.classList.toggle('fu-undo-random', _fuRandomLevel);
-  document.getElementById('fu-extra-randoms').classList.toggle('can-undo-random', _fuRandomLevel);
   const allowAddPeak = canFuAddPeak();
   if (!allowAddPeak) {
     _fuAddPeak = false;
