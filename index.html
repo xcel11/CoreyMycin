@@ -12306,6 +12306,13 @@ function updateFuNote() {
   } else {
     assessmentContext += `Patient is currently receiving vancomycin ${currDoseDisplay} mg IV ${currIntervalDisplay}. `;
   }
+  if (_sstPulseMode || _fuPulseMode) {
+    const lastDoseDate = fmtDate(sv('sst-dose-date'));
+    const rawTime = sv('sst-dose-time');
+    const lastDoseTime = /^(?:[01]\d|2[0-3])[0-5]\d$/.test(rawTime)
+      ? rawTime.slice(0, 2) + ':' + rawTime.slice(2) : '__________';
+    assessmentContext += `The last vancomycin dose of ${currDoseStr} mg IV was started on ${lastDoseDate} at ${lastDoseTime}. `;
+  }
   if (abxList.length) assessmentContext += `Patient is also on ${abxList.join(', ')}. `;
   if (isHD) assessmentContext += `Patient is on HD${fuRrtComment ? ` (${fuRrtComment})` : ''}. ${lastHDSentence(fuLastHD)}`;
   else assessmentContext += `Serum creatinine = ${scrVal} mg/dL and estimated creatinine clearance = ${crclVal} mL/minute. ${renalFunctionAssessmentSentence(renalStatusFull)}`;
