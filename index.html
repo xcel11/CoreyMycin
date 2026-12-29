@@ -8674,12 +8674,11 @@ function calcSSTAuto() {
     }
   }
   document.getElementById('sst-t-to-level').textContent = hasValidTimeToLevel ? fmt(t, 2) + ' hrs' : '-';
-  // A random draw documents the prior regimen without assuming steady state.
-  if (_fuRandomLevel) {
+  if (randomDraw) {
     _sstResult = null;
-    document.getElementById('sst-pk-results').textContent = 'Steady-state trough estimation is unavailable for random levels.';
+    const estimate = calcFuRandomPair(pk, dose);
     updateSSTNewDoseDisplay();
-    return;
+    return estimate;
   }
   if (!pk || isNaN(dose) || !dose || isNaN(tau) || !tau || isNaN(levelMeas) || !levelMeas) {
     document.getElementById('sst-pk-results').innerHTML = '';
@@ -10916,6 +10915,7 @@ function addFuRandomLevel() {
   row.id = id;
   row.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px solid #d6dbdf';
   row.innerHTML = `
+    <div class="fu-random-pairs" style="display:flex;gap:5px;flex-wrap:wrap"></div>
     <div class="fg">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <label>Random Level Draw - Date</label>
@@ -10946,7 +10946,96 @@ function addFuRandomLevel() {
   };
   document.getElementById('fu-extra-randoms').append(row);
   refreshRelativeDateButtons(id + '-date');
+  updateFuNote();
   row.querySelector('.utog button').focus({preventScroll:true});
+}
+
+// Two post-distribution draws estimate the elimination slope without
+// assuming steady state. They do not establish Vd or a steady-state trough.
+function calcFuRandomPair(pk, dose) {
+  const results = document.getElementById('sst-pk-results');
+  const extras = document.getElementById('fu-extra-randoms');
+  const ids = ['sst-level', ...Array.from(extras.children, row => row.id)];
+  const draws = ids.map((id, i) => ({
+    id, number: i + 1, hours: fuRandomHours(id),
+    level: v(i ? id + '-value' : id)
+  }));
+  const chosen = (extras.dataset.pair || '').split(':');
+  // Keep the selected pair while a value is being retyped, but drop it
+  // when a member of that pair is removed.
+  if (!chosen.every(id => ids.includes(id))) delete extras.dataset.pair;
+  const entered = draws.filter(d => Number.isFinite(d.level) || (extras.dataset.pair && chosen.includes(d.id)));
+  const pairs = [];
+  if (!isFuHDGoal()) {
+    for (let j = 1; j < entered.length; j++) {
+      for (let i = j - 1; i >= 0; i--) {
+        const a = entered[i], b = entered[j];
+        pairs.push({a, b, key: a.id + ':' + b.id});
+      }
+    }
+  }
+  const selected = pairs.find(p => p.key === extras.dataset.pair) || pairs[0];
+  const numbered = ids.length > 2 && !isFuHDGoal();
+  if (numbered) document.getElementById('sst-level-date-label').textContent = 'Random Level 1 Draw - Date';
+  for (const row of extras.children) {
+    row.querySelector('label').textContent = numbered ? `Random Level ${ids.indexOf(row.id) + 1} Draw - Date` : 'Random Level Draw - Date';
+    const group = row.querySelector('.fu-random-pairs');
+    const options = pairs.length > 1 ? pairs.filter(p => p.b.id === row.id) : [];
+    const signature = options.map(p => p.key + '/' + p.a.number + '/' + p.b.number).join(',');
+    if (signature !== group.dataset.signature) {
+      group.dataset.signature = signature;
+      group.replaceChildren();
+      for (const {a, b, key} of options) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sel-btn dose-pick-btn';
+        btn.textContent = 'PK ' + a.number + ' + ' + b.number;
+        btn.title = 'Use random levels ' + a.number + ' and ' + b.number + ' for two-point PK';
+        btn.dataset.pair = key;
+        btn.onclick = () => {
+          extras.dataset.pair = key;
+          updateFuNote();
+        };
+        group.append(btn);
+      }
+    }
+    for (const btn of group.children) {
+      const active = btn.dataset.pair === selected.key;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+  if (!selected) {
+    results.textContent = isFuHDGoal() ? '' : 'Enter two random levels after the same dose to estimate elimination.';
+    return null;
+  }
+  const {a, b} = selected;
+  const [early, late] = a.hours <= b.hours ? [a, b] : [b, a];
+  const gap = late.hours - early.hours;
+  const label = `Random levels ${a.number} and ${b.number}`;
+  let issue = '';
+  if (!Number.isFinite(a.level) || !Number.isFinite(b.level)) issue = 'Enter both selected levels.';
+  else if (!(dose > 0) || !Number.isFinite(gap)) issue = 'Enter the last dose and complete dose and draw dates and times.';
+  else if (early.hours < getLevelTimingInfTime(dose) + 1) issue = 'Both draws must be at least 1 hour after infusion ends.';
+  else if (gap < 4) issue = 'Draws must be at least 4 hours apart.';
+  else if (!(early.level > late.level && late.level > 0)) issue = 'Both levels must be positive and the later level must be lower.';
+  if (issue) {
+    results.textContent = label + ' — ' + issue;
+    return {pending: true};
+  }
+  const ke = Math.log(early.level / late.level) / gap;
+  if (!Number.isFinite(ke) || ke <= 0) {
+    results.textContent = label + ' — Check level values and timing.';
+    return {pending: true};
+  }
+  const halflife = Math.LN2 / ke;
+  const vd = pk?.vd;
+  const clv = ke * vd;
+  results.innerHTML = ri('Ke', fmt(ke, 4), 'hr-1') + ri('Half-life', fmt(halflife, 1), 'hrs') +
+    ri('Time between levels', fmt(gap, 2), 'hrs') +
+    (vd > 0 ? ri('Population Vd', fmt(vd, 1), 'L') + ri('Estimated clearance', fmt(clv, 2), 'L/hr') : '') +
+    `<div style="flex-basis:100%;font-size:.82em">${label}. Assumes no intervening dose or dialysis and stable clearance.</div>`;
+  return {label, ke, halflife, vd, clv};
 }
 
 function fuRandomHours(id) {
@@ -11996,8 +12085,9 @@ function updateFuNote() {
   const isRRT = isHD || isCRRT;
   const isPriorRegimen = isFuPreCrrtRegimen();
   const twoPointTrough = usesFuTwoPointTrough();
+  let randomPk;
   if (isAUC || twoPointTrough) calcFuAucAuto(twoPointTrough);
-  else calcSSTAuto();
+  else randomPk = calcSSTAuto();
   const fuLevelPk = isAUC ? _fuAucResult : _sstResult;
   const fuPkKeVal = (fuLevelPk && !isNaN(fuLevelPk.ke)) ? fmt(fuLevelPk.ke, 4) : keVal;
   const fuPkHlRaw = fuLevelPk
@@ -12280,7 +12370,11 @@ function updateFuNote() {
   else if (hasNewOrder && reloadTimingMissing) note += `Date/Time Next Level Due: pending reload date and time\n`;
   else if (_sstPulseMode || isHD) note += `Date/Time Next Random Due: ${nextTroughDate} at ${nextTroughTime}\n`;
   else if (isCRRT && (!isPriorRegimen || isChange)) note += `Date/Time Next Trough Due: ${nextTroughDate} at ${nextTroughTime}\n`;
-  note += twoPointTrough && !_sstResult ? 'Two-point pharmacokinetic estimate pending.\n'
+  if (randomPk && !randomPk.pending) {
+    note += `${randomPk.label} (two-point estimate): Ke = ${fmt(randomPk.ke, 4)} hours-1, half-life = ${fmt(randomPk.halflife, 1)} hours`;
+    if (randomPk.vd > 0) note += `, population Vd = ${fmt(randomPk.vd, 1)} L, estimated clearance = ${fmt(randomPk.clv, 2)} L/hr`;
+    note += '.\n';
+  } else note += (randomPk?.pending || (twoPointTrough && !_sstResult)) ? 'Two-point pharmacokinetic estimate pending.\n'
     : isHD ? `Estimated pharmacokinetic parameters are: HD\n`
     : (isCRRT ? `Estimated pharmacokinetic parameters are: CRRT\n`
       : `${_fuRandomLevel ? 'Population-based' : 'Estimated'} pharmacokinetic parameters are: Ke = ${fuPkKeVal} hours-1, half-life = ${fuPkHlVal} hours, and volume of distribution = ${fuPkVdVal} liters (${fuPkVdKgVal} L/kg)\n`);
