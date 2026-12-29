@@ -7281,12 +7281,12 @@ function deEscalationRecommendationSentence(cultureState, groupId, inputId) {
   return 'Culture results are not growing a gram-positive organism; recommend reassessing need for ongoing vancomycin and de-escalating if clinically appropriate.';
 }
 
-function insertAssessmentComment(note, sentence) {
+function insertAssessmentComment(note, sentence, separator = ' ') {
   if (!sentence || !/\bAssessment:\s*/i.test(note)) return note;
   if (note.includes(sentence)) return note;
   const planIdx = note.search(/\n\s*Plan:\n/i);
   if (planIdx < 0) return note;
-  return note.slice(0, planIdx).trimEnd() + ' ' + sentence + '\n\n' + note.slice(planIdx).replace(/^\n+/, '');
+  return note.slice(0, planIdx).trimEnd() + separator + sentence + '\n\n' + note.slice(planIdx).replace(/^\n+/, '');
 }
 
 function insertPlanItem(note, sentence) {
@@ -8202,12 +8202,12 @@ function updateNote() {
   const sig = getSavedSignature();
   if (sig) note += `\n${sig}\n`;
   note += `Extension ${ext}`;
-  note = insertAssessmentComment(note, initialRandomReport());
   note = insertPlanItem(note, virPlanSentence());
   if (_initialDeEscalationComment && deEscalationPromptEligible(_cultStatus, 'indication-btn-group', 'n-indication')) {
     note = insertAssessmentComment(note, deEscalationRecommendationSentence(_cultStatus, 'indication-btn-group', 'n-indication'));
   }
 
+  note = insertAssessmentComment(note, initialRandomReport(), '\n');
   renderNote(note);
 }
 
