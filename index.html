@@ -846,6 +846,27 @@
   .vir-mgmt-row .mini-label { font-size:.74em; font-weight:700; color:#7b241c; text-transform:uppercase; letter-spacing:.02em; }
   .vir-mgmt-row .cult-status-btn.active { background:#c0392b; border-color:#c0392b; color:#fff; box-shadow:0 0 0 2px rgba(192,57,43,.16); }
   .vir-btn.active-warn { background:#c0392b; border-color:#c0392b; color:#fff; }
+  #fu-sst-level-timing { position:relative; }
+  #fu-sst-timing:has(.show-pairs) { box-sizing:border-box; padding-left:106px; max-width:min(100%, calc(100vw - 52px)); }
+  .fu-random-pairs { display:none; }
+  .show-pairs .fu-random-pairs { display:contents; }
+  .fu-pair-link {
+    position:absolute; right:calc(100% + 6px); width:var(--reach);
+    border:2px solid #a5b8ca; border-right:0; border-radius:7px 0 0 7px;
+    pointer-events:none;
+  }
+  .fu-pair-link::before {
+    content:""; position:absolute; top:var(--mid); right:100%;
+    width:calc(40px - var(--reach)); border-top:2px solid; border-color:inherit;
+  }
+  .fu-pair-link button {
+    position:absolute; top:var(--mid); right:calc(100% + 40px - var(--reach));
+    transform:translateY(-50%); pointer-events:auto;
+  }
+  .fu-pair-link:has(.active), .fu-pair-link:hover, .fu-pair-link:focus-within {
+    border-color:var(--light-blue); z-index:1;
+  }
+  .fu-pair-link:hover, .fu-pair-link:focus-within { z-index:2; }
   .fu-undo-random::before { content:"↶"; font-size:1.2em; line-height:1; margin-right:4px; }
   .dose-pick-btn { padding:1px 7px !important; font-size:.72em !important; min-width:0 !important; }
   .dose-col { display:flex; flex-direction:column; align-items:center; gap:2px; }
@@ -10915,7 +10936,7 @@ function addFuRandomLevel() {
   row.id = id;
   row.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px solid #d6dbdf';
   row.innerHTML = `
-    <div class="fu-random-pairs" style="display:flex;gap:5px;flex-wrap:wrap"></div>
+    <div class="fu-random-pairs"></div>
     <div class="fg">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <label>Random Level Draw - Date</label>
@@ -10949,6 +10970,41 @@ function addFuRandomLevel() {
   updateFuNote();
   row.querySelector('.utog button').focus({preventScroll:true});
 }
+
+// Measure the rendered input centers so wrapped dates and zoom move the
+// bracket endpoints with their draws. Longer pairs nest outside short ones.
+function layoutFuRandomPairs() {
+  const pane = document.getElementById('fu-sst-level-timing');
+  if (!pane.classList.contains('show-pairs') || !pane.offsetWidth) return;
+  const origin = pane.getBoundingClientRect().top;
+  const centers = [document.getElementById('sst-level'), ...pane.querySelectorAll('#fu-extra-randoms input[type=number]')].map(input => {
+    const box = input.getBoundingClientRect();
+    return box.top + box.height / 2 - origin;
+  });
+  const links = Array.from(pane.querySelectorAll('.fu-pair-link'), link => {
+    const start = Number(link.dataset.start), end = Number(link.dataset.end);
+    const span = end - start;
+    const inset = 10 - 18 * (span - 1) / (centers.length - 2);
+    const top = centers[start] + inset, bottom = centers[end] - inset;
+    return {link, span, top, bottom, mid:(top + bottom) / 2};
+  }).sort((a,b) => a.mid - b.mid);
+  let previous = -Infinity;
+  // Pairs such as 1+4 and 2+3 share a midpoint. Stack their buttons.
+  let first = 0, last = 0;
+  links.forEach(({link, span, top, bottom, mid}, index) => {
+    if (index === last) {
+      first = index;
+      while (last < links.length && links[last].mid - mid < 1) last++;
+    }
+    const y = Math.max(previous + 26, mid + (index - (first + last - 1) / 2) * 26);
+    previous = y;
+    link.style.top = top + 'px';
+    link.style.height = (bottom - top) + 'px';
+    link.style.setProperty('--mid', (y - top - 2) + 'px');
+    link.style.setProperty('--reach', (12 + 22 * (span - 1) / (centers.length - 2)) + 'px');
+  });
+}
+new ResizeObserver(layoutFuRandomPairs).observe(document.getElementById('fu-sst-level-timing'));
 
 // Two post-distribution draws estimate the elimination slope without
 // assuming steady state. They do not establish Vd or a steady-state trough.
@@ -10996,15 +11052,22 @@ function calcFuRandomPair(pk, dose) {
           extras.dataset.pair = key;
           updateFuNote();
         };
-        group.append(btn);
+        const link = document.createElement('div');
+        link.className = 'fu-pair-link';
+        link.dataset.start = a.number - 1;
+        link.dataset.end = b.number - 1;
+        link.append(btn);
+        group.append(link);
       }
     }
-    for (const btn of group.children) {
+    for (const btn of group.querySelectorAll('button')) {
       const active = btn.dataset.pair === selected.key;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     }
   }
+  document.getElementById('fu-sst-level-timing').classList.toggle('show-pairs', pairs.length > 1);
+  layoutFuRandomPairs();
   if (!selected) {
     results.textContent = isFuHDGoal() ? '' : 'Enter two random levels after the same dose to estimate elimination.';
     return null;
@@ -11157,6 +11220,7 @@ function updateFuGoalMode() {
   const newIntervalLabel = document.getElementById('fu-new-interval-label');
   if (newIntervalLabel) newIntervalLabel.textContent = isHD ? 'HD Schedule' : (isCRRT ? 'CRRT Interval' : 'Interval');
   const randomDraw = isHD || _sstPulseMode || _fuRandomLevel;
+  if (!randomDraw) document.getElementById('fu-sst-level-timing').classList.remove('show-pairs');
   document.getElementById('fu-add-random').style.display = randomDraw ? 'inline-flex' : 'none';
   document.getElementById('fu-extra-randoms').hidden = !randomDraw;
   const levelName = randomDraw ? 'Random Level' : 'Trough';
