@@ -994,6 +994,7 @@
     <div class="tabs-menu-panel">
       <button type="button" data-tab-target="tab-monitoring" onclick="switchTab('tab-monitoring')">Monitoring Calculators</button>
       <button type="button" data-tab-target="tab-special" onclick="switchTab('tab-special')">Special Populations</button>
+      <button type="button" data-tab-target="tab-chart-check" onclick="switchTab('tab-chart-check')">Chart Check</button>
     </div>
   </div>
   <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.40</button>
@@ -2502,6 +2503,26 @@
 </div><!-- /tab-content -->
 </div><!-- /tab-sst-fu -->
 
+<div id="tab-chart-check" class="tab-panel">
+  <div class="tab-content" style="max-width:680px;margin:0 auto">
+    <div class="card">
+      <div class="card-header" style="cursor:default"><h2>Chart Check for Microsoft Edge</h2></div>
+      <div class="card-body" style="line-height:1.55;padding:16px">
+        <p>Import age, sex, height, weight and SCr from a linked MEDITECH tab. Use only where your organization permits chart access and manual extension installation.</p>
+        <a class="btn btn-blue" style="display:inline-block;text-decoration:none;margin:14px 0" href="downloads/CoreyMycin-Chart-Check-v0.3.1.zip" download>Download Chart Check v0.3.1 (ZIP)</a>
+        <h3>Manual installation</h3>
+        <ol style="padding-left:1.5em;margin:6px 0 14px">
+          <li>Extract the ZIP into a folder you can leave in place.</li>
+          <li>Open <code>edge://extensions</code> in Edge and turn on <strong>Developer mode</strong>.</li>
+          <li>Click <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</li>
+          <li>Refresh CoreyMycin. Open the patient chart and click <strong>Chart Check</strong> in Edge’s Extensions menu to link the tab. There is no time limit. Relink after closing or reloading the chart.</li>
+        </ol>
+        <div class="info-box"><strong>Import</strong> beside Patient Data starts a new patient and clears current entries. Verify the patient, values and SCr collection time against the chart before dosing.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ========================================================
      TAB 2 - MONITORING CALCULATORS
 ======================================================== -->
@@ -3268,7 +3289,7 @@ function switchTab(id) {
   const tabButton = document.querySelector(`.tabs-bar button[data-tab-target="${id}"]`);
   if (tabButton) tabButton.classList.add('active');
   const wipToggle = document.querySelector('.tabs-bar button[data-tab-parent="work-progress"]');
-  if (wipToggle) wipToggle.classList.toggle('active', id === 'tab-monitoring' || id === 'tab-special');
+  if (wipToggle) wipToggle.classList.toggle('active', !!tabButton?.closest('.tabs-menu-panel'));
   const wipMenu = document.querySelector('.tabs-menu');
   if (wipMenu) wipMenu.classList.remove('open');
   if (id === 'tab-sst-fu') {
@@ -13193,7 +13214,7 @@ refreshAllDateButtonLabels();
     if (!bridge.open) return;
     let data;
     try { data = JSON.parse(event.detail); } catch { data = null; }
-    if (!data?.fields || !Number.isFinite(data.link) || data.link <= Date.now()) {
+    if (!data?.fields || (data.linked !== true && !(Number.isFinite(data.link) && data.link > Date.now()))) {
       finish('Click Chart Check on the MEDITECH tab, then retry Import.');
       return;
     }
