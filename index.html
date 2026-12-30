@@ -78,14 +78,8 @@
   .patient-bar h3 { width: 100%; font-size: .78em; text-transform: uppercase; letter-spacing: .5px; color: var(--blue); margin-bottom: 2px; }
   .patient-bar-head { width:100%; display:flex; align-items:center; gap:8px; margin-bottom:2px; flex-wrap:wrap; }
   .patient-bar-title { display:flex; align-items:center; gap:8px; min-width:0; }
-  [data-chart-status] {
-    position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:9999;
-    width:max-content; max-width:min(520px,90vw); pointer-events:none; text-align:center;
-    background:#154360; color:#fff; border-radius:18px; box-shadow:0 4px 16px rgba(21,67,96,.22);
-    font-size:13px; line-height:1.4; font-weight:600;
-  }
-  [data-chart-status]:not(:empty) { padding:9px 18px; }
-  [data-chart-status].error { background:#973b28; }
+  .btn[data-chart-read] { min-width:5.6em; }
+  .btn[data-chart-read].import-error { color:#973b28; border-color:#973b28; background:#fff1ed; }
   .patient-bar-actions { margin-left:auto; display:flex; align-items:center; gap:6px; }
   .patient-guard { display:none !important; flex-basis:100%; margin-top:2px; padding:6px 9px; border-radius:6px; background:#fff6df; border:1px solid #f5d28a; color:#6b4b00; font-size:.78em; line-height:1.35; align-items:flex-start; gap:6px; }
   .patient-guard.danger { background:#fdecea; border-color:#f3aaa3; color:#7b241c; }
@@ -13131,40 +13125,42 @@ refreshAllDateButtonLabels();
 
 <!-- Chart Check 0.3 uses the open property to gate one user-initiated read. -->
 <details id="chart-review" hidden></details>
-<div data-chart-status role="status" aria-atomic="true"></div>
 <script>
 (() => {
   const bridge = document.getElementById('chart-review');
-  const bubble = document.querySelector('[data-chart-status]');
+  const buttons = document.querySelectorAll('[data-chart-read]');
+  const defaultTitle = buttons[0].title;
   const labels = {age:'Age', sex:'Sex', height:'Height', weight:'Weight', scr:'SCr'};
   let timer;
-  function finish(message, error=false) {
+  function finish(error='') {
     clearTimeout(timer);
     if (bridge.open) {
       bridge.open = false;
       bridge.dispatchEvent(new Event('close'));
     }
-    bubble.classList.toggle('error', error);
-    bubble.textContent = message;
-    if (message) timer = setTimeout(() => finish(''), error ? 5500 : 3000);
+    buttons.forEach(button => {
+      button.classList.toggle('import-error', !!error);
+      button.title = error || defaultTitle;
+      button.textContent = error ? 'Failed' : 'Import';
+    });
+    if (error) timer = setTimeout(() => finish(), 5500);
   }
   // Do not overwrite work started while the chart was being read.
   function cancel(event) {
-    if (bridge.open && event.isTrusted) finish('Import canceled. Click Import to retry.', true);
+    if (bridge.open && event.isTrusted) finish('Import canceled. Click Import to retry.');
   }
   document.addEventListener('input', cancel, true);
   document.addEventListener('click', cancel, true);
-  window.addEventListener('pagehide', () => finish(''));
-  document.querySelectorAll('[data-chart-read]').forEach(button => {
+  window.addEventListener('pagehide', () => finish());
+  buttons.forEach(button => {
     button.addEventListener('click', event => {
       if (!event.isTrusted) return;
       if (!bridge.dataset.connected) {
-        finish('Install Chart Check 0.3.0 or newer and refresh CoreyMycin.', true);
+        finish('Install Chart Check 0.3.0 or newer and refresh CoreyMycin.');
         return;
       }
-      finish('Reading linked chart…');
+      finish();
       bridge.open = true;
-      clearTimeout(timer);
       timer = setTimeout(() => finish('No response. Reconnect Chart Check and retry.', true), 10000);
     });
   });
@@ -13198,7 +13194,7 @@ refreshAllDateButtonLabels();
     let data;
     try { data = JSON.parse(event.detail); } catch { data = null; }
     if (!data?.fields || !Number.isFinite(data.link) || data.link <= Date.now()) {
-      finish('Click Chart Check on the MEDITECH tab, then retry Import.', true);
+      finish('Click Chart Check on the MEDITECH tab, then retry Import.');
       return;
     }
     const rec = {htUnit:'cm', wtUnit:'kg'};
@@ -13211,12 +13207,12 @@ refreshAllDateButtonLabels();
       rec[key === 'sex' ? 'gender' : key] = value;
     }
     if (issues.length) {
-      finish('Nothing imported. Check ' + issues.join(', ') + '.', true);
+      finish('Nothing imported. Check ' + issues.join(', ') + '.');
       return;
     }
     resetAllEntries();
     applyPatientHistoryRecord(rec);
-    finish('Imported. Verify patient, values and SCr collection time against the chart.');
+    finish();
   });
 })();
 </script>
