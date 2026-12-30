@@ -412,6 +412,9 @@
 
   /* ---- Buttons ---- */
   .btn { padding: 6px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: .88em; font-weight: 600; transition: all .12s; }
+  #ld-given-row:not([hidden]) { display:flex; align-items:center; gap:8px; margin-top:4px; }
+  #ld-already-given-btn { flex:none; font-size:.8em; padding:4px 10px; box-shadow:0 1px 2px #0002; }
+  #ld-given-hint { font-size:.78em; color:#566573; }
   .btn-blue { background: var(--light-blue); color: white; }
   .btn-blue:hover { background: var(--blue); }
   .btn-gray { background: #95a5a6; color: white; }
@@ -1245,7 +1248,10 @@
                 <span class="mgkg-lbl" id="ld-lbl-2500"></span>
               </div>
             </div>
-          <button id="ld-already-given-btn" class="btn btn-gray" style="display:none;font-size:.8em;padding:4px 10px;margin-top:4px" onclick="toggleLDAlreadyGiven()">Already Given</button>
+          <div id="ld-given-row" hidden>
+            <button type="button" id="ld-already-given-btn" class="btn btn-blue" aria-describedby="ld-given-hint" aria-expanded="false" aria-controls="ld-given-datetime-wrap" onclick="toggleLDAlreadyGiven()">Already Given</button>
+            <small id="ld-given-hint">Click if the loading dose was already given.</small>
+          </div>
           <div id="ld-given-datetime-wrap" style="display:none;margin-top:6px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:#f8fbfd">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span style="font-size:.76em;font-weight:700;color:#555;white-space:nowrap">LD given</span>
@@ -4405,20 +4411,15 @@ function setGoal(val) {
 
 function updateLDAlreadyGivenBtn() {
   const ldDose = parseInt(document.getElementById('loading-dose').value) || 0;
-  const btn = document.getElementById('ld-already-given-btn');
-  const wrap = document.getElementById('ld-given-datetime-wrap');
-  if (ldDose > 0) {
-    btn.style.display = '';
-  } else {
-    btn.style.display = 'none';
-    resetLDAlreadyGivenState();
-  }
+  document.getElementById('ld-given-row').hidden = !(ldDose > 0);
+  if (!(ldDose > 0)) resetLDAlreadyGivenState();
   updateNote();
 }
 
 function resetLDAlreadyGivenState() {
   _ldAlreadyGiven = false;
   const btn = document.getElementById('ld-already-given-btn');
+  btn?.setAttribute('aria-expanded', 'false');
   if (btn) {
     btn.classList.remove('active');
     btn.style.background = '';
@@ -4435,6 +4436,7 @@ function resetLDAlreadyGivenState() {
 function toggleLDAlreadyGiven() {
   _ldAlreadyGiven = !_ldAlreadyGiven;
   const btn = document.getElementById('ld-already-given-btn');
+  btn?.setAttribute('aria-expanded', String(_ldAlreadyGiven));
   const wrap = document.getElementById('ld-given-datetime-wrap');
   if (_ldAlreadyGiven) {
     btn.style.background = '#27ae60';
@@ -4829,8 +4831,7 @@ function resetDosingSelections() {
   updateInitialIntervalMode();
   updateInitialAddPeakUI();
   // Hide Already Given button
-  const alreadyGivenBtn = document.getElementById('ld-already-given-btn');
-  if (alreadyGivenBtn) alreadyGivenBtn.style.display = 'none';
+  document.getElementById('ld-given-row').hidden = true;
   // Clear results
   document.getElementById('initial-pk').innerHTML='';
   document.getElementById('ld-levels-table').innerHTML='';
