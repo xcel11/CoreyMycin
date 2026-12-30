@@ -837,6 +837,9 @@
   .abx-suggest { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; display: none; min-width: 210px; max-height: 180px; overflow-y: auto; border: 1px solid #c8d6e5; border-radius: 8px; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.14); padding: 4px; }
   .abx-suggest div { padding: 5px 9px; border-radius: 6px; cursor: pointer; font-size: .82em; }
   .abx-suggest div.active, .abx-suggest div:hover { background: #eaf3fb; color: #154360; }
+  :is(#pulse-btn, #sst-pulse-btn, #fu-pulse-btn):not(.pulse-unavailable)::after {
+    content:"↻"; display:inline-block; margin-left:5px; font-size:1.15em; line-height:1;
+  }
   #pulse-btn.active, #fu-pulse-btn.active, #sst-pulse-btn.active { background: #e67e22; border-color: #e67e22; color: #fff; }
   #pulse-btn.active.pulse-dynamic, #fu-pulse-btn.active.pulse-dynamic, #sst-pulse-btn.active.pulse-dynamic { background: #16a085; border-color: #16a085; color: #fff; }
   #pulse-btn:disabled, #fu-pulse-btn:disabled, #sst-pulse-btn:disabled,
@@ -6420,10 +6423,12 @@ function pulseRenalStabilityPlanSentence(mode) {
 
 function syncPulseReasonButton(btn, mode) {
   if (!btn) return;
-  btn.classList.toggle('pulse-dynamic', mode === 'dynamic');
-  btn.title = mode === 'dynamic'
-    ? 'Pulse wording: dynamic renal function. Click again to turn pulse off.'
-    : 'Pulse wording: poor predicted clearance. Click again for dynamic renal function wording.';
+  const active = btn.classList.contains('active');
+  const aki = mode === 'dynamic';
+  btn.classList.toggle('pulse-dynamic', active && aki);
+  btn.textContent = !active ? 'Pulse' : aki ? 'Pulse for AKI' : 'Pulse for poor CLv';
+  btn.title = !active ? 'Click to cycle: AKI → poor CLv → off'
+    : aki ? 'Click again for poor predicted clearance' : 'Click again to turn pulse off';
 }
 
 function syncInitialPulseAvailability() {
@@ -6435,6 +6440,7 @@ function syncInitialPulseAvailability() {
   btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
   if (disabled) {
     btn.classList.remove('active', 'pulse-dynamic');
+    btn.textContent = 'Pulse';
     btn.title = 'AUC can not be used if pulse dosing';
     if (_pulseMode) {
       _pulseMode = false;
@@ -6456,6 +6462,7 @@ function syncFuPulseAvailability() {
     btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
     if (disabled) {
       btn.classList.remove('active', 'pulse-dynamic');
+      btn.textContent = 'Pulse';
       btn.title = 'AUC can not be used if pulse dosing';
     } else if (id === 'fu-pulse-btn') {
       syncPulseReasonButton(btn, _fuPulseReasonMode);
@@ -6477,8 +6484,8 @@ function setPulse(btn) {
     return;
   }
   if (_pulseMode) {
-    if (_pulseReasonMode === 'clearance') {
-      _pulseReasonMode = 'dynamic';
+    if (_pulseReasonMode === 'dynamic') {
+      _pulseReasonMode = 'clearance';
       syncPulseReasonButton(btn, _pulseReasonMode);
       updateNote();
       return;
@@ -6495,7 +6502,7 @@ function setPulse(btn) {
   } else {
     // toggle on
     _pulseMode = true;
-    _pulseReasonMode = 'clearance';
+    _pulseReasonMode = 'dynamic';
     _initialAddPeak = false;
     document.getElementById('initial-interval').value = '';
     document.querySelectorAll('#interval-btn-group .sel-btn').forEach(b => b.classList.remove('active'));
@@ -10138,8 +10145,8 @@ function setFuPulse(btn) {
     return;
   }
   if (_fuPulseMode) {
-    if (_fuPulseReasonMode === 'clearance') {
-      _fuPulseReasonMode = 'dynamic';
+    if (_fuPulseReasonMode === 'dynamic') {
+      _fuPulseReasonMode = 'clearance';
       syncPulseReasonButton(btn, _fuPulseReasonMode);
       updateFuNote();
       return;
@@ -10150,7 +10157,7 @@ function setFuPulse(btn) {
     syncPulseReasonButton(btn, _fuPulseReasonMode);
   } else {
     _fuPulseMode = true;
-    _fuPulseReasonMode = 'clearance';
+    _fuPulseReasonMode = 'dynamic';
     document.querySelectorAll('#fu-new-interval-btn-group .sel-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('fu-new-interval').value = '';
     if (btn) btn.classList.add('active');
@@ -10899,8 +10906,8 @@ function setSSTIntervalPulse(btn) {
     return;
   }
   if (_sstPulseMode) {
-    if (_sstPulseReasonMode === 'clearance') {
-      _sstPulseReasonMode = 'dynamic';
+    if (_sstPulseReasonMode === 'dynamic') {
+      _sstPulseReasonMode = 'clearance';
       syncPulseReasonButton(btn, _sstPulseReasonMode);
       updateFuNote();
       return;
@@ -10911,7 +10918,7 @@ function setSSTIntervalPulse(btn) {
     syncPulseReasonButton(btn, _sstPulseReasonMode);
   } else {
     _sstPulseMode = true;
-    _sstPulseReasonMode = 'clearance';
+    _sstPulseReasonMode = 'dynamic';
     document.querySelectorAll('#sst-interval-btn-group .sel-btn').forEach(b => b.classList.remove('active'));
     syncPulseReasonButton(document.getElementById('sst-pulse-btn'), _sstPulseReasonMode);
     btn.classList.add('active');
