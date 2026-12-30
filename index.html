@@ -997,7 +997,7 @@
       <button type="button" data-tab-target="tab-chart-check" onclick="switchTab('tab-chart-check')">Chart Check</button>
     </div>
   </div>
-  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.40</button>
+  <button type="button" class="app-version" onclick="openChangelog()" title="View change log">v1.41</button>
 </div>
 
 <!-- ========================================================
@@ -5519,6 +5519,11 @@ function showChangelogTab(tab) {
 }
 
 const CHANGELOG_SUMMARIES = {
+  '1.41': [
+    'Import patient data from a linked MEDITECH tab with Chart Check.',
+    'Preview Follow-Up calculations before choosing a goal and estimate levels at pulse dose start times.',
+    'Report random levels in Initial Dosing and set height and weight units independently.'
+  ],
   '1.40': [
     'Added multiple random levels and selectable two-point PK estimates in Follow-Up.',
     'Updated automatic CRRT dosing and de-escalation prompts for cavitary pneumonia and empyema.',
@@ -13282,18 +13287,29 @@ refreshAllDateButtonLabels();
     </div>
     <div class="changelog-body">
       <div class="changelog-section active" data-section="current">
-        <span class="changelog-version">Version 1.40</span>
-        <p>Changes added in this version:</p>
+        <span class="changelog-version">Version 1.41</span>
+        <p>Changes added in this version</p>
         <ul>
-          <li>Switch between trough and random levels in Follow-Up. Record the prior regimen and use + to add draws with individual dates, times, results, and elapsed hours. Pulse dosing notes include the last dose and start time.</li>
-          <li>Two eligible random levels automatically estimate Ke and half-life. With three or more levels, select a bracketed pair beside Timing. The note identifies the pair, and estimated clearance uses population Vd.</li>
-          <li>Two-point random estimates require declining positive levels at least four hours apart, drawn at least one hour after infusion ends. They assume stable clearance and no intervening dose or dialysis. HD is excluded.</li>
-          <li>Automatic CRRT maintenance dose selection now favors 7.5–10 mg/kg every 12 hours. Manual dose selection is unchanged.</li>
-          <li>Cavitary pneumonia and empyema suppress de-escalation prompts. Vigi adds a caution when MRSA nares are negative.</li>
-          <li>Import now sits beside Patient Data and uses MEDITECH panel headings to locate measurements and lab results in My Widget and Patient View.</li>
+          <li>Download Chart Check v0.3.1 under Work in Progress. Link a MEDITECH tab in Edge to import age, sex, height, weight and SCr without screenshots. The link has no timer.</li>
+          <li>Import starts a new patient and clears current entries when all five fields pass validation. Missing or conflicting results leave entries unchanged. Verify the patient, values and SCr collection time in the chart.</li>
+          <li>Follow-Up displays available PK parameters and regimen previews before goal selection. With two eligible random levels, the selected pair’s Ke estimates the level at the planned first dose time, including pulse dosing. This assumes no intervening doses.</li>
+          <li>Initial Dosing can report a random level on its own line in Assessment. In Follow-Up, Change to trough has an orange outline on hover.</li>
+          <li>Pulse cycles through AKI first, then poor clearance. The Already Given button includes a reminder about previously administered loading doses.</li>
+          <li>Settings saves separate height and weight unit defaults. First-time visitors acknowledge responsibility for reviewing clinical decisions and orders.</li>
         </ul>
       </div>
       <div class="changelog-section" data-section="history">
+        <div class="changelog-entry">
+          <span class="changelog-version">Version 1.41</span>
+          <ul>
+            <li>Download Chart Check v0.3.1 under Work in Progress. Link a MEDITECH tab in Edge to import age, sex, height, weight and SCr without screenshots. The link has no timer.</li>
+            <li>Import starts a new patient and clears current entries when all five fields pass validation. Missing or conflicting results leave entries unchanged. Verify the patient, values and SCr collection time in the chart.</li>
+            <li>Follow-Up displays available PK parameters and regimen previews before goal selection. With two eligible random levels, the selected pair’s Ke estimates the level at the planned first dose time, including pulse dosing. This assumes no intervening doses.</li>
+            <li>Initial Dosing can report a random level on its own line in Assessment. In Follow-Up, Change to trough has an orange outline on hover.</li>
+            <li>Pulse cycles through AKI first, then poor clearance. The Already Given button includes a reminder about previously administered loading doses.</li>
+            <li>Settings saves separate height and weight unit defaults. First-time visitors acknowledge responsibility for reviewing clinical decisions and orders.</li>
+          </ul>
+        </div>
         <div class="changelog-entry">
           <span class="changelog-version">Version 1.40</span>
           <ul>
