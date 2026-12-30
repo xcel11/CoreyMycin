@@ -1010,13 +1010,12 @@
     <div class="patient-bar-head">
       <div class="patient-bar-title">
         <h3 style="margin:0;width:auto">Patient Data</h3>
-        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Import</button>
+        <button type="button" class="btn btn-gray" data-chart-read style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Import</button>
         <button type="button" id="patient-history-back" class="btn btn-gray" onclick="navigatePatientHistory(-1)" title="Previous patient data" style="font-size:.72em;padding:2px 8px;border-radius:20px;line-height:1.4" disabled>&lt;</button>
         <button type="button" id="patient-history-forward" class="btn btn-gray" onclick="navigatePatientHistory(1)" title="Next patient data" style="font-size:.72em;padding:2px 8px;border-radius:20px;line-height:1.4" disabled>&gt;</button>
         <span id="patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
-        <button type="button" class="btn btn-gray" data-screenshot-stop style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4" hidden>Stop Sharing</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
       </div>
@@ -1826,13 +1825,12 @@
       <div class="patient-bar-title">
         <h3 style="margin:0;width:auto">Patient Data</h3>
         <span style="font-weight:normal;font-size:.82em;color:#aaa;letter-spacing:0">(auto-synced)</span>
-        <button type="button" class="btn btn-gray" onclick="openPatientScreenshotImport()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Import</button>
+        <button type="button" class="btn btn-gray" data-chart-read style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Import</button>
         <button type="button" id="fu-patient-history-back" class="btn btn-gray" onclick="navigatePatientHistory(-1)" title="Previous patient data" style="font-size:.72em;padding:2px 8px;border-radius:20px;line-height:1.4" disabled>&lt;</button>
         <button type="button" id="fu-patient-history-forward" class="btn btn-gray" onclick="navigatePatientHistory(1)" title="Next patient data" style="font-size:.72em;padding:2px 8px;border-radius:20px;line-height:1.4" disabled>&gt;</button>
         <span id="fu-patient-history-status" style="font-size:.75em;color:#888;min-width:38px"></span>
       </div>
       <div class="patient-bar-actions">
-        <button type="button" class="btn btn-gray" data-screenshot-stop style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4" hidden>Stop Sharing</button>
         <button class="btn btn-gray" onclick="resetAllEntries()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4">Clear</button>
         <button class="btn" onclick="fillFuTestData()" style="font-size:.72em;padding:2px 10px;border-radius:20px;line-height:1.4;background:#8e44ad;color:#fff;border-color:#8e44ad">Test</button>
       </div>
@@ -13123,26 +13121,135 @@ updatePatientHistoryControls();
 refreshAllDateButtonLabels();
 </script>
 
-<dialog id="patient-screenshot-dialog" class="changelog-panel" style="width:min(460px,94vw);padding:0;margin:auto" aria-labelledby="patient-screenshot-title">
+<dialog id="chart-review" class="changelog-panel" style="width:min(440px,94vw);padding:0;margin:auto" aria-labelledby="chart-title">
   <div class="changelog-head">
-    <h3 id="patient-screenshot-title">Import Patient Data</h3>
-    <button type="button" class="changelog-close" id="patient-screenshot-close" aria-label="Close screenshot import">&times;</button>
+    <h3 id="chart-title">Import Patient Data</h3>
+    <button type="button" class="changelog-close" aria-label="Close import" onclick="this.closest('dialog').close()">&times;</button>
   </div>
   <div class="changelog-body">
-    <p>Choose the tab, window, or screen showing the measurements. You can also paste a cropped screenshot or choose an image. Review each value against the chart before applying it.</p>
-    <p>Your selected window stays shared until you click Stop Sharing. CoreyMycin reads one frame per capture.</p>
-    <button type="button" class="btn btn-gray" id="patient-screenshot-capture">Capture Again</button>
-    <button type="button" class="btn btn-gray" data-screenshot-stop hidden>Stop Sharing</button>
-    <input type="file" id="patient-screenshot-file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
-    <button type="button" class="btn btn-gray" id="patient-screenshot-choose">Choose Image</button>
-    <p id="patient-screenshot-status" role="status" style="margin-top:10px"></p>
-    <div id="patient-screenshot-review" hidden>
-      <div class="fg" id="patient-screenshot-values" style="gap:6px;margin-bottom:10px"></div>
-      <button type="button" class="btn btn-blue" id="patient-screenshot-apply" disabled>Apply to Current Patient</button>
+    <p id="chart-status" role="status"></p>
+    <div id="chart-values"></div>
+    <div id="chart-confirm" hidden>
+      <p><strong>Starting a new patient clears all current calculator entries, including doses and notes.</strong></p>
+      <label style="display:flex;gap:8px;align-items:center;margin:12px 0">
+        <input type="checkbox" id="chart-verified" style="width:auto">
+        I verified the patient, all five values, units and SCr collection time in MEDITECH.
+      </label>
+      <button type="button" class="btn btn-blue" id="chart-apply" data-chart-read disabled>Apply to New Patient</button>
     </div>
+    <button type="button" class="btn btn-gray" style="margin-top:10px" onclick="this.closest('dialog').close()">Cancel</button>
   </div>
 </dialog>
-<script src="ocr/patient-screenshot.js" defer></script>
+<script>
+(() => {
+  const dialog = document.getElementById('chart-review');
+  const status = document.getElementById('chart-status');
+  const values = document.getElementById('chart-values');
+  const confirm = document.getElementById('chart-confirm');
+  const verified = document.getElementById('chart-verified');
+  const apply = document.getElementById('chart-apply');
+  const labels = { age:'Age', sex:'Sex', height:'Height', weight:'Weight', scr:'SCr' };
+  let preview, pending, timeout;
+
+  function clearReview(message) {
+    clearTimeout(timeout);
+    preview = pending = null;
+    verified.checked = false;
+    confirm.hidden = apply.disabled = true;
+    values.replaceChildren();
+    status.textContent = message;
+  }
+  dialog.addEventListener('close', () => clearReview(''));
+  window.addEventListener('pagehide', () => dialog.close());
+  verified.onchange = () => { apply.disabled = !verified.checked || !!pending; };
+
+  function request(event) {
+    if (!event.isTrusted) return;
+    const checking = event.currentTarget === apply;
+    if (checking) {
+      if (!preview || !verified.checked || pending) return;
+      apply.disabled = true;
+    } else {
+      clearReview('');
+      dialog.showModal();
+    }
+    if (!dialog.dataset.connected) {
+      clearReview('Install Chart Check 0.3.0 or newer in this browser, refresh CoreyMycin, then click the extension on the MEDITECH tab.');
+      return;
+    }
+    pending = checking ? 'apply' : 'preview';
+    status.textContent = checking ? 'Rechecking chart…' : 'Reading linked chart…';
+    timeout = setTimeout(() => clearReview('No response. Refresh CoreyMycin and reconnect Chart Check.'), 10000);
+  }
+  document.querySelectorAll('[data-chart-read]').forEach(button => button.addEventListener('click', request));
+
+  // Validate the reader's explicit units. Display conversions before applying.
+  function normalize(key, raw) {
+    if (key === 'sex') return ({M:'male', F:'female'})[raw];
+    const feet = key === 'height' && /^(\d)\s*(?:ft|')\s*(\d{1,2})\s*(?:in|")$/.exec(raw);
+    if (feet && +feet[2] < 12) raw = (+feet[1]*12 + +feet[2])+' in';
+    const match = /^(\d+(?:\.\d+)?) (.+)$/.exec(raw);
+    if (!match) return;
+    const n = +match[1], unit = match[2];
+    if (key === 'age' && unit === 'yr' && Number.isInteger(n) && n >= 1 && n <= 120) return n;
+    if (key === 'height') {
+      const cm = n * ({m:100, cm:1, in:2.54, inches:2.54})[unit];
+      if (cm >= 91.44 && cm <= 243.84) return +cm.toFixed(2);
+    }
+    if (key === 'weight') {
+      const kg = n * ({kg:1, lb:0.45359237})[unit];
+      if (kg >= 1 && kg <= 500) return +kg.toFixed(2);
+    }
+    if (key === 'scr') {
+      const mg = n / ({'mg/dL':1, 'µmol/L':88.4})[unit];
+      if (mg >= 0.1 && mg <= 30) return +mg.toFixed(3);
+    }
+  }
+
+  dialog.addEventListener('chart-result', event => {
+    if (!dialog.open || !pending) return;
+    const checking = pending === 'apply';
+    const previous = preview;
+    clearReview('');
+    const data = JSON.parse(event.detail);
+    if (!data || data.link <= Date.now()) {
+      clearReview('Click Chart Check on the MEDITECH tab, keep that chart open, then click Import again. Links last 10 minutes.');
+      return;
+    }
+    const rec = {htUnit:'cm', wtUnit:'kg'};
+    let valid = true;
+    for (const [key,label] of Object.entries(labels)) {
+      const candidates = data.fields[key];
+      const raw = candidates.length === 1 ? candidates[0] : '';
+      const value = raw && normalize(key, raw);
+      const suffix = {height:' cm', weight:' kg', scr:' mg/dL'}[key];
+      const display = suffix && value && raw !== value+suffix ? raw+' → '+value+suffix : raw;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;border-bottom:1px solid #dee6ed;padding:6px 0';
+      const result = document.createElement('strong');
+      result.textContent = value ? display : candidates.length > 1 ? 'Multiple results' : raw ? 'Check value or units' : 'Missing';
+      row.append(label,result);
+      values.append(row);
+      valid = valid && !!value;
+      rec[key === 'sex' ? 'gender' : key] = value;
+    }
+    if (!valid) {
+      status.textContent = 'Nothing applied. Show one clear result for each field and retry, or enter the values manually.';
+      return;
+    }
+    if (checking && previous === event.detail) {
+      dialog.close();
+      resetAllEntries();
+      applyPatientHistoryRecord(rec);
+      return;
+    }
+    preview = event.detail;
+    confirm.hidden = false;
+    status.textContent = checking ? 'Chart changed. Nothing applied. Review the new results.' : 'Review the linked chart. Results may be historical.';
+  });
+})();
+</script>
+
 
 <!-- IDMS Confirmation Modal -->
 <div id="idms-confirm-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center">
