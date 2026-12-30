@@ -2509,13 +2509,14 @@
       <div class="card-header" style="cursor:default"><h2>Chart Check for Microsoft Edge</h2></div>
       <div class="card-body" style="line-height:1.55;padding:16px">
         <p>Import age, sex, height, weight and SCr from a linked MEDITECH tab. Use only where your organization permits chart access and manual extension installation.</p>
-        <a class="btn btn-blue" style="display:inline-block;text-decoration:none;margin:14px 0" href="downloads/CoreyMycin-Chart-Check-v0.3.1.zip" download>Download Chart Check v0.3.1 (ZIP)</a>
+        <a class="btn btn-blue" style="display:inline-block;text-decoration:none;margin:14px 0" href="downloads/CoreyMycin-Chart-Check-v0.3.3.zip" download>Download Chart Check v0.3.3 (ZIP)</a>
         <h3>Manual installation</h3>
         <ol style="padding-left:1.5em;margin:6px 0 14px">
           <li>Extract the ZIP into a folder you can leave in place.</li>
           <li>Open <code>edge://extensions</code> in Edge and turn on <strong>Developer mode</strong>.</li>
           <li>Click <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</li>
-          <li>Refresh CoreyMycin. Open the patient chart and click <strong>Chart Check</strong> in Edge’s Extensions menu to link the tab. There is no time limit. Relink after closing or reloading the chart.</li>
+          <li>Refresh CoreyMycin. On your dedicated HTTPS MEDITECH site, open <strong>Chart Check</strong> and select <strong>Enable for this MEDITECH site</strong>. Verify the address before granting access. Do not enable on a host shared with other apps.</li>
+          <li>Pin Chart Check to see its badge. It follows the most recently active MEDITECH tab and checks the visible chart locally every two seconds, even with the popup closed. <strong>5/5</strong> means each field has a single match. Check the chart for accuracy.</li>
         </ol>
         <div class="info-box"><strong>Import</strong> beside Patient Data starts a new patient and clears current entries. Verify the patient, values and SCr collection time against the chart before dosing.</div>
       </div>
@@ -13220,7 +13221,7 @@ refreshAllDateButtonLabels();
     let data;
     try { data = JSON.parse(event.detail); } catch { data = null; }
     if (!data?.fields || (data.linked !== true && !(Number.isFinite(data.link) && data.link > Date.now()))) {
-      finish('Click Chart Check on the MEDITECH tab, then retry Import.');
+      finish('Open the MEDITECH chart, check Chart Check site access and retry Import.');
       return;
     }
     const rec = {htUnit:'cm', wtUnit:'kg'};
