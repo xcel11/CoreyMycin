@@ -1120,11 +1120,17 @@
           </div>
         </div>
         <div class="fg">
-          <label id="default-patient-units-label">Default Height / Weight Units</label>
-          <input type="hidden" id="default-patient-units" value="metric">
-          <div class="utog" role="group" aria-labelledby="default-patient-units-label">
-            <button type="button" id="default-patient-units-metric" class="active" aria-pressed="true" onclick="setDefaultPatientUnits('metric')">cm / kg</button>
-            <button type="button" id="default-patient-units-imperial" aria-pressed="false" onclick="setDefaultPatientUnits('imperial')">in / lb</button>
+          <label id="default-height-label">Default Height Unit</label>
+          <div class="utog" id="default-height" role="group" aria-labelledby="default-height-label">
+            <button type="button" value="cm" class="active" aria-pressed="true" onclick="setDefaultPatientUnits(this.value, defaultWeightUnit)">cm</button>
+            <button type="button" value="inch" aria-pressed="false" onclick="setDefaultPatientUnits(this.value, defaultWeightUnit)">in</button>
+          </div>
+        </div>
+        <div class="fg">
+          <label id="default-weight-label">Default Weight Unit</label>
+          <div class="utog" id="default-weight" role="group" aria-labelledby="default-weight-label">
+            <button type="button" value="kg" class="active" aria-pressed="true" onclick="setDefaultPatientUnits(defaultHeightUnit, this.value)">kg</button>
+            <button type="button" value="lbs" aria-pressed="false" onclick="setDefaultPatientUnits(defaultHeightUnit, this.value)">lb</button>
           </div>
         </div>
         <div class="fg">
@@ -3490,22 +3496,25 @@ function applyNoteContentPreferences(text) {
   return normalizeLiveNoteSpacing(filtered.join('\n'));
 }
 
+let defaultHeightUnit = 'cm';
+let defaultWeightUnit = 'kg';
+
 function applyDefaultPatientUnits() {
-  const imperial = sv('default-patient-units') === 'imperial';
-  // Shared units can only change when neither tab has a value for that measurement.
-  const htUnit = sv('height') || sv('fu-height') ? STATE.htUnit : (imperial ? 'inch' : 'cm');
-  const wtUnit = sv('weight') || sv('fu-weight') ? STATE.wtUnit : (imperial ? 'lbs' : 'kg');
+  // Keep entered measurements in their original units across both tabs.
+  const htUnit = sv('height') || sv('fu-height') ? STATE.htUnit : defaultHeightUnit;
+  const wtUnit = sv('weight') || sv('fu-weight') ? STATE.wtUnit : defaultWeightUnit;
   syncPatientUnitButtons(htUnit, wtUnit);
 }
 
-function setDefaultPatientUnits(units, {silent = false} = {}) {
-  const selected = units === 'imperial' ? 'imperial' : 'metric';
-  set('default-patient-units', selected);
-  ['metric', 'imperial'].forEach(option => {
-    const button = document.getElementById('default-patient-units-' + option);
-    button.classList.toggle('active', option === selected);
-    button.setAttribute('aria-pressed', String(option === selected));
-  });
+function setDefaultPatientUnits(height, weight, {silent = false} = {}) {
+  defaultHeightUnit = height === 'inch' ? 'inch' : 'cm';
+  defaultWeightUnit = weight === 'lbs' ? 'lbs' : 'kg';
+  for (const [group, unit] of [['default-height', defaultHeightUnit], ['default-weight', defaultWeightUnit]]) {
+    document.querySelectorAll('#' + group + ' button').forEach(button => {
+      button.classList.toggle('active', button.value === unit);
+      button.setAttribute('aria-pressed', String(button.value === unit));
+    });
+  }
   applyDefaultPatientUnits();
   if (!silent) persistSettings();
 }
@@ -3515,7 +3524,7 @@ function persistSettings() {
     saMic:sv('sa-mic'), amp:sv('amputation'),
     idmsOn:STATE.idmsOn, slope:v('idms-slope'), intercept:v('idms-intercept'),
     signature: document.getElementById('s-signature').value.trim(),
-    defaultPatientUnits: sv('default-patient-units'),
+    defaultHeightUnit, defaultWeightUnit,
     initialAutoRegimen: initialAutoRegimenEnabled(),
     ldDefaultLeadMinutes: getLDDefaultLeadMinutes(),
     noteContentPreferences: _noteContentPreferences
@@ -3760,7 +3769,7 @@ function resetSettings() {
   });
   document.getElementById('sa-mic').value='1'; document.getElementById('amputation').value='0';
   setIDMS(false, {silent:true}); set('idms-slope',0.95); set('idms-intercept',0.27);
-  setDefaultPatientUnits('metric', {silent:true});
+  setDefaultPatientUnits('cm', 'kg', {silent:true});
   setInitialAutoRegimen(true, {silent:true});
   setLDDefaultLeadMinutes(0, {silent:true});
   document.getElementById('s-signature').value='';
@@ -3782,7 +3791,9 @@ function loadSettings() {
     if(typeof p.idmsOn!=='undefined') setIDMS(p.idmsOn, {silent:true});
     if(p.slope) set('idms-slope',p.slope);
     if(p.intercept) set('idms-intercept',p.intercept);
-    setDefaultPatientUnits(p.defaultPatientUnits, {silent:true});
+    const imperial = p.defaultPatientUnits === 'imperial';
+    setDefaultPatientUnits(p.defaultHeightUnit ?? (imperial ? 'inch' : 'cm'),
+      p.defaultWeightUnit ?? (imperial ? 'lbs' : 'kg'), {silent:true});
     if(typeof p.initialAutoRegimen !== 'undefined') setInitialAutoRegimen(p.initialAutoRegimen, {silent:true});
     if(typeof p.ldDefaultLeadMinutes !== 'undefined') setLDDefaultLeadMinutes(p.ldDefaultLeadMinutes, {silent:true});
     else syncLDDefaultLeadButtons();
